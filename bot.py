@@ -1,0 +1,515 @@
+"""Astral Practice — Telegram bot.
+
+Stage 1: /start shows a single "Create" button.
+"""
+import asyncio
+import hashlib
+import json
+import logging
+import os
+
+from dotenv import load_dotenv
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from telegram.error import TimedOut
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
+from telegram.request import HTTPXRequest
+
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+
+logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s", level=logging.INFO)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+log = logging.getLogger("astral_practice")
+
+CREATE = "create"
+RESET = "reset"
+UNDO = "undo"
+AUDIO_PREFIX = "add:"
+PREVIEW_PREFIX = "preview:"
+REMOVE_PREFIX = "remove:"
+FADE_PREFIX = "fade:"
+GENERATED_AUDIO_NAMES = {"custom-practice.mp3", "astral-practice.mp3", "fa-ra-on-with-crickets.mp3"}
+MAX_TRACKS = 8
+MAX_ESTIMATED_MINUTES = 90
+
+
+def audio_files(base_dir: str) -> list[str]:
+    audio_dir = os.path.join(base_dir, "audio")
+    if not os.path.isdir(audio_dir):
+        return []
+    return sorted(
+        (
+            name for name in os.listdir(audio_dir)
+            if name.lower().endswith(".mp3") and name not in GENERATED_AUDIO_NAMES
+        ),
+        key=str.lower,
+    )
+
+
+def selection_text(selected: list[str]) -> str:
+    if not selected:
+        return "No tracks selected."
+    return "Your sequence:\n" + "\n".join(
+        f"{position}. {os.path.splitext(name)[0]}"
+        for position, name in enumerate(selected, start=1)
+    )
+
+
+def practice_keyboard(base_dir: str, selected: list[str] | None = None) -> InlineKeyboardMarkup:
+    files = audio_files(base_dir)
+    rows = []
+
+    for index, name in enumerate(files):
+        label = os.path.splitext(name)[0]
+        rows.append([
+            InlineKeyboardButton(f"▶ {label}", callback_data=f"{PREVIEW_PREFIX}{index}"),
+            InlineKeyboardButton("＋ Add", callback_data=f"{AUDIO_PREFIX}{index}"),
+        ])
+
+    selected = selected or []
+    for position, name in enumerate(selected, start=1):
+        label = os.path.splitext(name)[0]
+        rows.append([InlineKeyboardButton(
+            f"Remove {position}: {label}",
+            callback_data=f"{REMOVE_PREFIX}{position - 1}",
+        )])
+
+    rows.append([
+        InlineKeyboardButton("↶ Undo", callback_data=UNDO),
+        InlineKeyboardButton("🔄 Reset", callback_data=RESET),
+    ])
+    rows.append([
+        InlineKeyboardButton("Overlap: None", callback_data=f"{FADE_PREFIX}0"),
+        InlineKeyboardButton("30 sec", callback_data=f"{FADE_PREFIX}30"),
+        InlineKeyboardButton("2 min", callback_data=f"{FADE_PREFIX}120"),
+    ])
+    rows.append([InlineKeyboardButton("✨ Create", callback_data=CREATE)])
+    return InlineKeyboardMarkup(rows)
+
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    context.user_data["selected_audio"] = []
+    context.user_data["fade_seconds"] = 0
+    keyboard = practice_keyboard(base_dir, [])
+    mini_app_url = os.environ.get("MINI_APP_URL", "").strip()
+    if mini_app_url.startswith("https://"):
+        mini_app_row = [
+            InlineKeyboardButton("🧩 Open Practice Creator", web_app=WebAppInfo(url=mini_app_url))
+        ]
+        keyboard = InlineKeyboardMarkup([mini_app_row, *keyboard.inline_keyboard])
+    await update.message.reply_text(
+        "Choose tracks, preview options, and build your practice.\n\nNo tracks selected.",
+        reply_markup=keyboard,
+    )
+
+
+async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    log.error("Telegram update failed", exc_info=context.error)
+
+
+async def on_audio_selected(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    files = audio_files(base_dir)
+    try:
+        index = int(query.data.removeprefix(AUDIO_PREFIX))
+        name = files[index]
+    except (TypeError, ValueError, IndexError):
+        await query.answer("That audio button is no longer available.", show_alert=True)
+        return
+
+    selected = context.user_data.setdefault("selected_audio", [])
+    if len(selected) >= MAX_TRACKS:
+        await query.answer(f"Maximum of {MAX_TRACKS} tracks allowed", show_alert=True)
+        return
+    selected.append(name)
+    await query.message.edit_text(
+        f"Added: {os.path.splitext(name)[0]}\n\n{selection_text(selected)}",
+        reply_markup=practice_keyboard(base_dir, selected),
+    )
+
+
+async def on_preview(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer("Preparing preview...")
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    files = audio_files(base_dir)
+    try:
+        index = int(query.data.removeprefix(PREVIEW_PREFIX))
+        name = files[index]
+    except (TypeError, ValueError, IndexError):
+        await query.answer("That preview is no longer available.", show_alert=True)
+        return
+
+    audio_dir = os.path.join(base_dir, "audio")
+    preview_dir = os.path.join(audio_dir, ".previews")
+    os.makedirs(preview_dir, exist_ok=True)
+    preview_path = os.path.join(preview_dir, f"preview-{index}.mp3")
+
+    if not os.path.isfile(preview_path) or os.path.getmtime(preview_path) < os.path.getmtime(os.path.join(audio_dir, name)):
+        process = await asyncio.create_subprocess_exec(
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-i", os.path.join(audio_dir, name),
+            "-t", "15", "-ac", "1", "-ar", "24000",
+            "-codec:a", "libmp3lame", "-b:a", "32k", preview_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, stderr = await process.communicate()
+        if process.returncode != 0:
+            await query.answer("Preview could not be created.", show_alert=True)
+            return
+
+    with open(preview_path, "rb") as preview:
+        await query.message.reply_audio(
+            audio=preview,
+            title=f"Preview: {os.path.splitext(name)[0]}",
+            filename=f"preview-{os.path.splitext(name)[0]}-.mp3",
+        )
+
+
+async def on_remove(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    selected = context.user_data.setdefault("selected_audio", [])
+    try:
+        index = int(query.data.removeprefix(REMOVE_PREFIX))
+        removed = selected.pop(index)
+    except (TypeError, ValueError, IndexError):
+        await query.answer("That track is no longer in the sequence.", show_alert=True)
+        return
+
+    await query.message.edit_text(
+        f"Removed: {os.path.splitext(removed)[0]}\n\n{selection_text(selected)}",
+        reply_markup=practice_keyboard(base_dir, selected),
+    )
+
+
+async def on_undo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    selected = context.user_data.setdefault("selected_audio", [])
+
+    if not selected:
+        await query.answer("Nothing to undo", show_alert=True)
+        return
+
+    removed = selected.pop()
+    await query.answer(f"Removed {os.path.splitext(removed)[0]}")
+    await query.message.edit_text(
+        f"Undid: {os.path.splitext(removed)[0]}\n\n{selection_text(selected)}",
+        reply_markup=practice_keyboard(base_dir, selected),
+    )
+
+
+async def on_fade_selected(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    fade_seconds = int(query.data.removeprefix(FADE_PREFIX))
+    context.user_data["fade_seconds"] = fade_seconds
+    await query.answer("Fade set" if fade_seconds else "Fade removed")
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    selected = context.user_data.setdefault("selected_audio", [])
+    await query.message.edit_text(
+        f"Track overlap: {'None' if fade_seconds == 0 else f'{fade_seconds // 60} min' if fade_seconds >= 60 else f'{fade_seconds} sec'}\n\n{selection_text(selected)}",
+        reply_markup=practice_keyboard(base_dir, selected),
+    )
+
+
+async def on_reset(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer("Selection reset")
+    context.user_data["selected_audio"] = []
+    context.user_data["fade_seconds"] = 0
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    await query.message.edit_text(
+        "Selection cleared.\n\nNo tracks selected.",
+        reply_markup=practice_keyboard(base_dir, []),
+    )
+
+
+async def audio_duration(path: str) -> float:
+    process = await asyncio.create_subprocess_exec(
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        path,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await process.communicate()
+    if process.returncode != 0:
+        raise RuntimeError(stderr.decode().strip() or "Could not read audio duration")
+    return float(stdout.decode().strip())
+
+
+async def create_practice_audio(base_dir: str, selected_names: list[str], fade_seconds: int = 0) -> str:
+    audio_dir = os.path.join(base_dir, "audio")
+    cache_dir = os.path.join(audio_dir, ".cache")
+    os.makedirs(cache_dir, exist_ok=True)
+
+    if not selected_names:
+        raise ValueError("No audio tracks selected")
+
+    total_duration = 0.0
+    source_paths = []
+    cache_parts = [f"fade={fade_seconds}"]
+    for name in selected_names:
+        source_path = os.path.join(audio_dir, name)
+        if not os.path.isfile(source_path):
+            raise FileNotFoundError(f"Missing audio file: {name}")
+        total_duration += await audio_duration(source_path)
+        source_paths.append(source_path)
+        cache_parts.append(f"{name}:{os.path.getmtime(source_path):.6f}:{os.path.getsize(source_path)}")
+
+    cache_key = hashlib.sha256("\n".join(cache_parts).encode()).hexdigest()[:16]
+    output_path = os.path.join(cache_dir, f"mix-{cache_key}.mp3")
+
+    if len(selected_names) > MAX_TRACKS:
+        raise ValueError(f"Maximum of {MAX_TRACKS} tracks allowed")
+    if total_duration / 60.0 > MAX_ESTIMATED_MINUTES:
+        raise ValueError(f"Maximum mix duration is {MAX_ESTIMATED_MINUTES} minutes")
+
+    if os.path.isfile(output_path):
+        return output_path
+
+    command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    filter_parts = []
+
+    for index, name in enumerate(selected_names):
+        source_path = os.path.join(audio_dir, name)
+        if not os.path.isfile(source_path):
+            raise FileNotFoundError(f"Missing audio file: {name}")
+        command.extend(["-i", source_path])
+        filter_parts.append(f"[{index}:a]")
+
+    if fade_seconds > 0:
+        durations = [await audio_duration(path) for path in source_paths]
+        filters = []
+        for index in range(len(selected_names)):
+            filters.append(f"[{index}:a]asetpts=PTS-STARTPTS[a{index}]")
+
+        if len(selected_names) == 1:
+            filters.append("[a0]anull[out]")
+        else:
+            overlap = float(fade_seconds)
+            current_label = "a0"
+            for index in range(1, len(selected_names)):
+                overlap_for_pair = min(overlap, durations[index - 1], durations[index])
+                next_label = f"a{index}"
+                output_label = "out" if index == len(selected_names) - 1 else f"mix{index}"
+                filters.append(
+                    f"[{current_label}][{next_label}]"
+                    f"acrossfade=d={overlap_for_pair:.6f}:c1=tri:c2=tri[{output_label}]"
+                )
+                current_label = output_label
+        filter_complex = ";".join(filters)
+    else:
+        concat_inputs = "".join(filter_parts)
+        filter_complex = f"{concat_inputs}concat=n={len(selected_names)}:v=0:a=1[out]"
+    command.extend([
+        "-filter_complex", filter_complex,
+        "-map", "[out]",
+        "-ac", "1", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", "32k",
+        output_path,
+    ])
+
+    process = await asyncio.create_subprocess_exec(
+        *command,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    _, stderr = await process.communicate()
+    if process.returncode != 0:
+        raise RuntimeError(stderr.decode().strip() or "Could not create practice audio")
+
+    return output_path
+
+
+async def on_create(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+
+    progress_message = await query.message.reply_text("Preparing your practice audio...\n1/3 Combining tracks")
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    selected_names = context.user_data.get("selected_audio", [])
+
+    if not selected_names:
+        await query.message.reply_text("Select at least one audio track before pressing Create.")
+        return
+
+    try:
+        fade_seconds = context.user_data.get("fade_seconds", 0)
+        audio_path = await create_practice_audio(base_dir, selected_names, fade_seconds)
+        await progress_message.edit_text("Preparing your practice audio...\n2/3 Checking the finished file")
+        if os.path.getsize(audio_path) > 49 * 1024 * 1024:
+            await query.message.reply_text("The selected tracks are too large for Telegram. Please select fewer tracks.")
+            return
+
+        await progress_message.edit_text("Preparing your practice audio...\n3/3 Sending to Telegram")
+        for attempt in range(2):
+            try:
+                with open(audio_path, "rb") as audio_file:
+                    await query.message.reply_audio(
+                        audio=audio_file,
+                        title="Custom Astral Practice",
+                        filename="custom-practice.mp3",
+                    )
+                return
+            except TimedOut:
+                if attempt == 0:
+                    log.warning("Telegram timed out sending practice audio; retrying once")
+                    continue
+                raise
+    except Exception as error:
+        log.error("Could not send practice audio", exc_info=error)
+        await query.message.reply_text("The audio could not be created or sent. Please try again; Telegram may be temporarily unavailable.")
+
+
+async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
+    tracks = payload.get("tracks", [])
+    fade_seconds = max(0, min(float(payload.get("fadeSeconds", 0)), 120))
+    if not tracks:
+        raise ValueError("No tracks selected")
+    if len(tracks) > MAX_TRACKS:
+        raise ValueError(f"Maximum of {MAX_TRACKS} tracks allowed")
+
+    audio_dir = os.path.join(base_dir, "audio")
+    cache_dir = os.path.join(audio_dir, ".cache")
+    os.makedirs(cache_dir, exist_ok=True)
+
+    normalized = []
+    total_duration = 0.0
+    source_paths = []
+
+    for track in tracks:
+        name = os.path.basename(str(track.get("name", "")))
+        source_path = os.path.join(audio_dir, name)
+        if not os.path.isfile(source_path):
+            raise FileNotFoundError(f"Missing track: {name}")
+
+        source_duration = await audio_duration(source_path)
+        start = max(0.0, float(track.get("start", 0)))
+        end = min(source_duration, float(track.get("end", source_duration)))
+        end = max(start, end)
+        duration = end - start
+        volume = max(0.0, min(float(track.get("volume", 100)), 200)) / 100
+
+        if duration <= 0:
+            raise ValueError(f"Invalid trim range: {name}")
+
+        total_duration += duration
+        if total_duration / 60.0 > MAX_ESTIMATED_MINUTES:
+            raise ValueError(f"Maximum mix duration is {MAX_ESTIMATED_MINUTES} minutes")
+
+        normalized.append({"name": name, "start": start, "duration": duration, "volume": volume})
+        source_paths.append(source_path)
+
+    cache_key = hashlib.sha256(json.dumps(normalized, sort_keys=True).encode() + f"|fade={fade_seconds}".encode()).hexdigest()[:16]
+    output_path = os.path.join(cache_dir, f"mix-{cache_key}.mp3")
+    if os.path.isfile(output_path):
+        return output_path
+
+    command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    for source_path in source_paths:
+        command.extend(["-i", source_path])
+
+    filters = []
+    for index, track in enumerate(normalized):
+        filters.append(
+            f"[{index}:a]atrim=start={track['start']:.3f}:duration={track['duration']:.3f},"
+            f"asetpts=PTS-STARTPTS,volume={track['volume']:.3f}[a{index}]"
+        )
+
+    if fade_seconds <= 0:
+        concat_inputs = "".join(f"[a{index}]" for index in range(len(normalized)))
+        filters.append(f"{concat_inputs}concat=n={len(normalized)}:v=0:a=1[out]")
+    elif len(normalized) == 1:
+        filters.append("[a0]anull[out]")
+    else:
+        current_label = "a0"
+        for index in range(1, len(normalized)):
+            overlap = min(fade_seconds, normalized[index - 1]["duration"], normalized[index]["duration"])
+            next_label = f"a{index}"
+            output_label = "out" if index == len(normalized) - 1 else f"mix{index}"
+            filters.append(f"[{current_label}][{next_label}]acrossfade=d={overlap:.3f}:c1=tri:c2=tri[{output_label}]")
+            current_label = output_label
+
+    command.extend([
+        "-filter_complex", ";".join(filters),
+        "-map", "[out]", "-ac", "1", "-ar", "48000",
+        "-codec:a", "libmp3lame", "-b:a", "32k", output_path,
+    ])
+
+    process = await asyncio.create_subprocess_exec(
+        *command,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    _, stderr = await process.communicate()
+    if process.returncode != 0:
+        raise RuntimeError(stderr.decode().strip() or "Could not create Mini App mix")
+
+    return output_path
+
+
+async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    web_app_data = update.effective_message.web_app_data
+    if not web_app_data:
+        return
+
+    try:
+        payload = json.loads(web_app_data.data)
+        if payload.get("action") != "create":
+            raise ValueError("Invalid Mini App response")
+
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        progress = await update.effective_message.reply_text("Creating your practice audio...")
+        audio_path = await create_mini_app_mix(base_dir, payload)
+        await progress.edit_text("Sending your practice audio...")
+
+        with open(audio_path, "rb") as audio_file:
+            await update.effective_message.reply_audio(
+                audio=audio_file,
+                title="Custom Astral Practice",
+                filename="custom-practice.mp3",
+            )
+    except Exception as error:
+        log.error("Could not create Mini App mix", exc_info=error)
+        await update.effective_message.reply_text("The Mini App mix could not be created. Please try again.")
+
+
+def main() -> None:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        raise SystemExit("TELEGRAM_BOT_TOKEN is missing: put it in astral_practice/.env")
+    request = HTTPXRequest(
+        connect_timeout=30.0,
+        read_timeout=600.0,
+        write_timeout=600.0,
+        media_write_timeout=600.0,
+    )
+    app = Application.builder().token(token).request(request).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CallbackQueryHandler(on_create, pattern=f"^{CREATE}$"))
+    app.add_handler(CallbackQueryHandler(on_reset, pattern=f"^{RESET}$"))
+    app.add_handler(CallbackQueryHandler(on_undo, pattern=f"^{UNDO}$"))
+    app.add_handler(CallbackQueryHandler(on_remove, pattern=f"^{REMOVE_PREFIX}"))
+    app.add_handler(CallbackQueryHandler(on_preview, pattern=f"^{PREVIEW_PREFIX}"))
+    app.add_handler(CallbackQueryHandler(on_fade_selected, pattern=f"^{FADE_PREFIX}"))
+    app.add_handler(CallbackQueryHandler(on_audio_selected, pattern=f"^{AUDIO_PREFIX}"))
+    app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, on_web_app_data))
+    app.add_error_handler(on_error)
+    log.info("Astral Practice bot is running")
+    app.run_polling(allowed_updates=Update.ALL_TYPES)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.log
+.DS_Store
+audio/.cache/
+audio/.previews/
+
+# Generated mixes
+audio/custom-practice.mp3
+audio/fa-ra-on-with-crickets.mp3
+audio/astral-practice.mp3
