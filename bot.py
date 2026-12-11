@@ -476,9 +476,16 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             raise ValueError("Invalid Mini App response")
 
         context.user_data["mini_app_selections"] = payload
-        track_count = len(payload.get("tracks", []))
+        tracks = payload.get("tracks", [])
+        track_count = len(tracks)
+        selection_lines = "\n".join(
+            f"{position}. {os.path.splitext(os.path.basename(str(track.get('name', 'Unknown'))))[0]}"
+            for position, track in enumerate(tracks, start=1)
+        )
+        fade_seconds = int(payload.get("fadeSeconds", 0))
+        fade_label = "None" if fade_seconds == 0 else f"{fade_seconds // 60} min" if fade_seconds >= 60 else f"{fade_seconds} sec"
         await update.effective_message.reply_text(
-            f"Selections ready: {track_count} track{'s' if track_count != 1 else ''}.",
+            f"Selections ready: {track_count} track{'s' if track_count != 1 else ''}.\n\n{selection_lines}\n\nOverlap: {fade_label}",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("🎵 Create Audio", callback_data="create_mini_app_audio")
             ]]),
