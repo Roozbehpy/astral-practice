@@ -471,23 +471,46 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     try:
         payload = json.loads(web_app_data.data)
-        if payload.get("action") != "create":
+        if payload.get("action") != "selections_ready":
             raise ValueError("Invalid Mini App response")
 
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        progress = await update.effective_message.reply_text("Creating your practice audio...")
+        context.user_data["mini_app_selections"] = payload
+        track_count = len(payload.get("tracks", []))
+        await update.effective_message.reply_text(
+            f"Selections ready: {track_count} track{'s' if track_count != 1 else ''}.",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton("🎵 Create Audio", callback_data="create_mini_app_audio")
+            ]]),
+        )
+    except Exception as error:
+        log.error("Could not store Mini App selections", exc_info=error)
+        await update.effective_message.reply_text("The selections could not be read. Please open the Creator again.")
+
+
+async def on_create_mini_app_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+
+    payload = context.user_data.get("mini_app_selections")
+    if not payload:
+        await query.message.reply_text("No Mini App selections were found. Please choose tracks again.")
+        return
+
+    progress = await query.message.reply_text("Creating your practice audio...")
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+
+    try:
         audio_path = await create_mini_app_mix(base_dir, payload)
         await progress.edit_text("Sending your practice audio...")
-
         with open(audio_path, "rb") as audio_file:
-            await update.effective_message.reply_audio(
+            await query.message.reply_audio(
                 audio=audio_file,
                 title="Custom Astral Practice",
                 filename="custom-practice.mp3",
             )
     except Exception as error:
         log.error("Could not create Mini App mix", exc_info=error)
-        await update.effective_message.reply_text("The Mini App mix could not be created. Please try again.")
+        await query.message.reply_text("The Mini App mix could not be created. Please try again.")
 
 
 def main() -> None:
@@ -503,6 +526,7 @@ def main() -> None:
     app = Application.builder().token(token).request(request).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(on_create, pattern=f"^{CREATE}$"))
+    app.add_handler(CallbackQueryHandler(on_create_mini_app_audio, pattern="^create_mini_app_audio$"))
     app.add_handler(CallbackQueryHandler(on_reset, pattern=f"^{RESET}$"))
     app.add_handler(CallbackQueryHandler(on_undo, pattern=f"^{UNDO}$"))
     app.add_handler(CallbackQueryHandler(on_remove, pattern=f"^{REMOVE_PREFIX}"))
