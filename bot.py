@@ -90,15 +90,19 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     base_dir = os.path.dirname(os.path.abspath(__file__))
     context.user_data["selected_audio"] = []
     context.user_data["fade_seconds"] = 0
-    keyboard = practice_keyboard(base_dir, [])
     mini_app_url = os.environ.get("MINI_APP_URL", "").strip()
+
     if mini_app_url.startswith("https://"):
-        mini_app_row = [
+        keyboard = InlineKeyboardMarkup([[
             InlineKeyboardButton("🧩 Open Practice Creator", web_app=WebAppInfo(url=mini_app_url))
-        ]
-        keyboard = InlineKeyboardMarkup([mini_app_row, *keyboard.inline_keyboard])
+        ]])
+    else:
+        keyboard = InlineKeyboardMarkup([[
+            InlineKeyboardButton("Practice Creator unavailable", callback_data="creator_unavailable")
+        ]])
+
     await update.message.reply_text(
-        "Choose tracks, preview options, and build your practice.\n\nNo tracks selected.",
+        "Create your own astral practice.",
         reply_markup=keyboard,
     )
 
