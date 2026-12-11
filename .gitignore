@@ -5,6 +5,7 @@ __pycache__/
 .DS_Store
 audio/.cache/
 audio/.previews/
+audio/.tts-cache/
 
 # Generated mixes
 audio/custom-practice.mp3
