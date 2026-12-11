@@ -1,37 +1,42 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Astral Practice Creator</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./static/app.css">
-</head>
-<body>
-  <main>
-    <header>
-      <p class="eyebrow">Practice creator</p>
-      <h1>Build your mix</h1>
-    </header>
-    <section>
-      <h2>Audio library</h2>
-      <div id="library" class="library"></div>
-    </section>
-    <section>
-      <div class="section-heading"><h2>Timeline</h2><span id="totalDuration">0:00</span></div>
-      <div id="timeline" class="timeline"></div>
-    </section>
-    <section>
-      <label for="fade">Track overlap / backfade</label>
-      <select id="fade">
-        <option value="0">None</option>
-        <option value="30">30 seconds</option>
-        <option value="120">2 minutes</option>
-      </select>
-    </section>
-    <button id="create" class="create" type="button">Done - return to Telegram</button>
-    <p id="status" role="status"></p>
-  </main>
-  <script src="./static/app.js?v=20261211b"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Astral Practice Creator</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="./static/app.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Practice creator</p>
+        <h1>Build your mix</h1>
+      </header>
+      <section>
+        <h2>Audio library</h2>
+        <div id="library" class="library"></div>
+      </section>
+      <section>
+        <div class="section-heading">
+          <h2>Timeline</h2>
+          <span id="totalDuration">0:00</span>
+        </div>
+        <div id="timeline" class="timeline"></div>
+      </section>
+      <section>
+        <label for="fade">Track overlap / backfade</label>
+        <select id="fade">
+          <option value="0">None</option>
+          <option value="30">30 seconds</option>
+          <option value="120">2 minutes</option>
+        </select>
+      </section>
+      <button id="create" class="create" type="button">
+        Done - return to Telegram
+      </button>
+      <p id="status" role="status"></p>
+    </main>
+    <script src="./static/app.js?v=20261211b"></script>
+  </body>
 </html>
