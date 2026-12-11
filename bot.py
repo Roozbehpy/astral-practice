@@ -470,6 +470,7 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         return
 
     try:
+        log.info("Received Mini App Web App data: %s", web_app_data.data)
         payload = json.loads(web_app_data.data)
         if payload.get("action") != "selections_ready":
             raise ValueError("Invalid Mini App response")
