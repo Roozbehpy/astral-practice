@@ -9,7 +9,14 @@ import logging
 import os
 
 from dotenv import load_dotenv
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from telegram import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    Update,
+    WebAppInfo,
+)
 from telegram.error import TimedOut
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 from telegram.request import HTTPXRequest
@@ -30,6 +37,7 @@ FADE_PREFIX = "fade:"
 GENERATED_AUDIO_NAMES = {"custom-practice.mp3", "astral-practice.mp3", "fa-ra-on-with-crickets.mp3"}
 MAX_TRACKS = 8
 MAX_ESTIMATED_MINUTES = 90
+END_FADE_SECONDS = 180
 
 
 def audio_files(base_dir: str) -> list[str]:
@@ -93,16 +101,19 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     mini_app_url = os.environ.get("MINI_APP_URL", "").strip()
 
     if mini_app_url.startswith("https://"):
-        keyboard = InlineKeyboardMarkup([[
-            InlineKeyboardButton("🧩 Open Practice Creator", web_app=WebAppInfo(url=mini_app_url))
-        ]])
+        # Must be a reply-keyboard button: Telegram.WebApp.sendData() only works
+        # for Mini Apps launched from a KeyboardButton, not an inline button.
+        keyboard = ReplyKeyboardMarkup(
+            [[KeyboardButton("🧩 Open Practice Creator", web_app=WebAppInfo(url=mini_app_url))]],
+            resize_keyboard=True,
+        )
     else:
         keyboard = InlineKeyboardMarkup([[
             InlineKeyboardButton("Practice Creator unavailable", callback_data="creator_unavailable")
         ]])
 
     await update.message.reply_text(
-        "Create your own astral practice.",
+        "Create your own astral practice.\n\nTap \"🧩 Open Practice Creator\" on the keyboard below.",
         reply_markup=keyboard,
     )
 
@@ -416,7 +427,14 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
         normalized.append({"name": name, "start": start, "duration": duration, "volume": volume})
         source_paths.append(source_path)
 
-    cache_key = hashlib.sha256(json.dumps(normalized, sort_keys=True).encode() + f"|fade={fade_seconds}".encode()).hexdigest()[:16]
+    # The last track fades gently to silence so a sleeping listener is not
+    # woken by an abrupt stop: up to END_FADE_SECONDS, at most half the track.
+    end_fade = min(END_FADE_SECONDS, normalized[-1]["duration"] / 2)
+
+    cache_key = hashlib.sha256(
+        json.dumps(normalized, sort_keys=True).encode()
+        + f"|fade={fade_seconds}|end_fade={end_fade:.3f}".encode()
+    ).hexdigest()[:16]
     output_path = os.path.join(cache_dir, f"mix-{cache_key}.mp3")
     if os.path.isfile(output_path):
         return output_path
@@ -426,10 +444,14 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
         command.extend(["-i", source_path])
 
     filters = []
+    last_index = len(normalized) - 1
     for index, track in enumerate(normalized):
+        fade_out = ""
+        if index == last_index and end_fade > 0:
+            fade_out = f",afade=t=out:st={track['duration'] - end_fade:.3f}:d={end_fade:.3f}:curve=qsin"
         filters.append(
             f"[{index}:a]atrim=start={track['start']:.3f}:duration={track['duration']:.3f},"
-            f"asetpts=PTS-STARTPTS,volume={track['volume']:.3f}[a{index}]"
+            f"asetpts=PTS-STARTPTS,volume={track['volume']:.3f}{fade_out}[a{index}]"
         )
 
     if fade_seconds <= 0:
