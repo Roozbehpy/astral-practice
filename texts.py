@@ -5,6 +5,7 @@ DEFAULT_LANG = "fa"
 # Keyboard buttons: one entry per action, in both languages.
 BUTTONS = {
     "open": {"fa": "🧩 ساخت تمرین", "en": "🧩 Open Practice Creator"},
+    "full": {"fa": "🌙 تمرین کامل آسترال", "en": "🌙 Full Astral Practice"},
     "create": {"fa": "🎵 ساخت فایل صوتی", "en": "🎵 Create Audio"},
     "last": {"fa": "🔁 آخرین تمرین من", "en": "🔁 My last practice"},
     "remind": {"fa": "⏰ یادآور", "en": "⏰ Reminders"},
@@ -17,19 +18,15 @@ TEXT = {
     "welcome": {
         "fa": (
             "🌙 به «تمرین آسترال» خوش آمدید\n\n"
-            "اینجا تمرین شبانهٔ خودتان را می‌سازید: آرام‌سازی، هام‌ساه، دعا، مانترا، تصویرسازی و صداهای طبیعت.\n\n"
-            "۱. «🧩 ساخت تمرین» را بزنید؛ یک تمرین آماده انتخاب کنید یا خودتان بچینید.\n"
-            "۲. «تمام» را بزنید، بعد «🎵 ساخت فایل صوتی».\n\n"
-            "⏰ با «یادآور»، هر شب تمرینتان سر ساعت می‌رسد و صبح، بازنگری خواب‌ها.\n"
-            "همه‌چیز با دکمه‌هاست؛ لازم نیست چیزی بنویسید."
+            "🧩 تمرین خودتان را بسازید\n"
+            "🌙 یا تمرین کامل آماده را گوش کنید\n"
+            "⏰ با «یادآور»، هر شب تمرینتان سر ساعت می‌رسد و صبح، بازنگری خواب‌ها"
         ),
         "en": (
             "🌙 Welcome to Astral Practice\n\n"
-            "Build your own night practice: relaxation, Ham-Sah, prayers, mantras, guided imagination and nature sounds.\n\n"
-            "1. Tap \"🧩 Open Practice Creator\" and pick a ready-made practice or build your own.\n"
-            "2. Press Done, then \"🎵 Create Audio\".\n\n"
-            "⏰ With Reminders, your practice arrives every night on time, and a dream review in the morning.\n"
-            "Everything works with buttons; no typing needed."
+            "🧩 Build your own practice\n"
+            "🌙 or listen to the ready full practice\n"
+            "⏰ With Reminders, your practice arrives every night on time, and a dream review each morning"
         ),
     },
     "use_buttons": {
@@ -63,6 +60,10 @@ TEXT = {
     "full_default": {
         "fa": "🌙 مدیتیشن کامل آسترال (۳۴ دقیقه)\nتا وقتی تمرین خودتان را نساخته‌اید، این تمرین شماست. برای ساختن تمرین خودتان «🧩 ساخت تمرین» را بزنید.",
         "en": "🌙 Full Astral Meditation (34 min)\nUntil you create your own, this is your practice. Tap \"🧩 Open Practice Creator\" to make your own.",
+    },
+    "full_caption": {
+        "fa": "🌙 مدیتیشن کامل آسترال (۳۴ دقیقه)\nچشم‌ها را ببندید و همراه صدا پیش بروید. شب خوش ✨",
+        "en": "🌙 Full Astral Meditation (34 min)\nClose your eyes and follow the voice. Good night ✨",
     },
     "full_title": {"fa": "مدیتیشن کامل آسترال", "en": "Full Astral Meditation"},
     # Reminders
