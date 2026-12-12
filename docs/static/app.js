@@ -127,9 +127,10 @@ const titleOf = (name) => {
 // ---------------------------------------------------------------- presets
 
 // Ready-made practices. Backgrounds and volumes match the finished files.
-const CRICKETS = { name: "Crickets.mp3", volume: 15, loop: true };
-const WATER = { name: "Water and Nature.mp3", volume: 40, loop: true };
-const LORDS_PRAYER = { name: "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3", volume: 10, loop: false };
+// Background volume: 100% = loudness-matched, clearly under the voice, for any file.
+const CRICKETS = { name: "Crickets.mp3", volume: 60, loop: true };
+const WATER = { name: "Water and Nature.mp3", volume: 70, loop: true };
+const LORDS_PRAYER = { name: "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3", volume: 120, loop: false };
 const PRESETS = [
   {
     icon: "🌙",
@@ -329,7 +330,7 @@ $("#addPortion").addEventListener("click", () => {
   status("");
   const x = tracks.find((track) => track.name === main.value);
   if (!x) return;
-  sequence.push({ ...x, start: 0, end: x.duration, volume: 100, bg: bg.value ? { name: bg.value, volume: 40, loop: true } : null });
+  sequence.push({ ...x, start: 0, end: x.duration, volume: 100, bg: bg.value ? { name: bg.value, volume: 100, loop: true } : null });
   main.value = "";
   bg.value = "";
   haptic("medium");
@@ -393,7 +394,7 @@ function renderTimeline() {
   timeline.querySelectorAll("[data-bg-name]").forEach((select) =>
     select.addEventListener("change", () => {
       const x = sequence[Number(select.dataset.index)];
-      x.bg = select.value ? { name: select.value, volume: x.bg?.volume ?? 40, loop: x.bg?.loop ?? true } : null;
+      x.bg = select.value ? { name: select.value, volume: x.bg?.volume ?? 100, loop: x.bg?.loop ?? true } : null;
       haptic();
       renderTimeline();
     }),

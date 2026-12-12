@@ -216,6 +216,7 @@ async def on_language(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 
 async def post_init(app: Application) -> None:
+    app.create_task(measure_all_loudness())
     # Shown before a new user presses Start, and in the bot's profile.
     await app.bot.set_my_description(
         "Build your own astral practice audio: relaxation, Ham-Sah, prayers, mantras and nature sounds.\n\n"
@@ -385,6 +386,54 @@ async def audio_duration(path: str) -> float:
     return _duration_cache[key]
 
 
+# Backgrounds are matched by loudness, so a volume of 100% sounds the same for
+# every file: clearly under the voice (voice tracks sit near -24 LUFS).
+BACKGROUND_LUFS = -36.0
+LOUDNESS_FILE = os.path.join(DATA_DIR, "loudness.json")
+_loudness_cache: dict[str, float] | None = None
+
+
+async def audio_loudness(path: str) -> float:
+    """Integrated loudness (LUFS) of a file, measured once and kept in data/loudness.json."""
+    global _loudness_cache
+    if _loudness_cache is None:
+        try:
+            with open(LOUDNESS_FILE, encoding="utf-8") as file:
+                _loudness_cache = json.load(file)
+        except (OSError, ValueError):
+            _loudness_cache = {}
+    stat = os.stat(path)
+    key = f"{os.path.relpath(path, BASE_DIR)}|{stat.st_mtime:.0f}|{stat.st_size}"
+    if key not in _loudness_cache:
+        process = await asyncio.create_subprocess_exec(
+            "ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-af", "ebur128=framelog=quiet",
+            "-f", "null", "-", stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+        )
+        _, stderr = await process.communicate()
+        found = re.findall(r"^\s+I:\s+(-?[\d.]+) LUFS", stderr.decode(errors="replace"), re.M)
+        if process.returncode != 0 or not found:
+            raise RuntimeError(f"Could not measure loudness of {path}")
+        _loudness_cache[key] = float(found[-1])
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(LOUDNESS_FILE + ".tmp", "w", encoding="utf-8") as file:
+            json.dump(_loudness_cache, file, ensure_ascii=False, indent=0)
+        os.replace(LOUDNESS_FILE + ".tmp", LOUDNESS_FILE)
+    return _loudness_cache[key]
+
+
+async def measure_all_loudness() -> None:
+    """Measure every track at start-up, so the first mix with a new background is not slowed."""
+    audio_dir = os.path.join(BASE_DIR, "audio")
+    for root, dirs, files in os.walk(audio_dir):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for name in sorted(files):
+            if name.lower().endswith(".mp3"):
+                try:
+                    await audio_loudness(os.path.join(root, name))
+                except Exception as error:
+                    log.warning("Loudness check failed for %s: %s", name, error)
+
+
 async def probe_duration(path: str) -> float:
     process = await asyncio.create_subprocess_exec(
         "ffprobe", "-v", "error",
@@ -535,10 +584,12 @@ async def read_background(audio_dir: str, requested: dict | None, span: float) -
         raise FileNotFoundError(f"Missing background track: {name}")
     loop = bool(requested.get("loop", True))
     length = span if loop else min(await audio_duration(path), span)
+    # 100% brings any file to BACKGROUND_LUFS; the slider scales from there.
+    match = 10 ** ((BACKGROUND_LUFS - await audio_loudness(path)) / 20)
     return {
         "name": name,
         "path": path,
-        "volume": max(0.0, min(float(requested.get("volume", 40)), 200)) / 100,
+        "volume": max(0.0, min(float(requested.get("volume", 100)), 200)) / 100 * match,
         "loop": loop,
         "length": length,
         "cut": length >= span - 0.01,  # still playing when its span ends
