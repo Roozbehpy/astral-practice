@@ -7,6 +7,7 @@ BUTTONS = {
     "open": {"fa": "🧩 ساخت تمرین", "en": "🧩 Open Practice Creator"},
     "full": {"fa": "🌙 تمرین کامل آسترال", "en": "🌙 Full Astral Practice"},
     "create": {"fa": "🎵 ساخت فایل صوتی", "en": "🎵 Create Audio"},
+    "cancel": {"fa": "❌ لغو", "en": "❌ Cancel"},
     "last": {"fa": "🔁 آخرین تمرین من", "en": "🔁 My last practice"},
     "remind": {"fa": "⏰ یادآور", "en": "⏰ Reminders"},
     "journal": {"fa": "📓 دفتر رؤیا", "en": "📓 Dream journal"},
@@ -41,6 +42,8 @@ TEXT = {
     },
     "whole_bg": {"fa": "\n🌌 پس‌زمینهٔ کل تمرین: {title}", "en": "\n🌌 Whole-mix background: {title}"},
     "overlap": {"fa": "\n↔️ هم‌پوشانی: {value}", "en": "\n↔️ Overlap: {value}"},
+    "cancelled": {"fa": "لغو شد. به منوی اصلی برگشتید.", "en": "Cancelled. Back to the main menu."},
+    "busy": {"fa": "⏳ فایل صوتی در حال ساخت است؛ چند لحظه صبر کنید.", "en": "⏳ Your audio is being made; please wait a moment."},
     "bad_selection": {
         "fa": "انتخاب‌ها خوانده نشد. لطفاً دوباره «ساخت تمرین» را باز کنید.",
         "en": "The selections could not be read. Please open the Creator again.",

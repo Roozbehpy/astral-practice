@@ -143,9 +143,8 @@ def user_tz(context_or_data) -> ZoneInfo:
         return ZoneInfo(DEFAULT_TZ)
 
 
-def main_keyboard(lang: str = DEFAULT_LANG, data: dict | None = None):
-    """The keyboard that always stays at the bottom of the chat, so nobody has to type.
-    The Create button only appears once the student has sent a practice from the Mini App."""
+def main_keyboard(lang: str = DEFAULT_LANG):
+    """The keyboard that always stays at the bottom of the chat, so nobody has to type."""
     mini_app_url = os.environ.get("MINI_APP_URL", "").strip()
     if not mini_app_url.startswith("https://"):
         return InlineKeyboardMarkup([[
@@ -160,10 +159,18 @@ def main_keyboard(lang: str = DEFAULT_LANG, data: dict | None = None):
             [KeyboardButton(button("open", lang), web_app=WebAppInfo(url=f"{mini_app_url}{separator}lang={lang}"),
                             style="success")],
             [KeyboardButton(button("last", lang)), KeyboardButton(button("full", lang))],
-            *([[KeyboardButton(button("create", lang))]] if (data or {}).get("mini_app_selections") else []),
             [KeyboardButton(button("remind", lang)), KeyboardButton(button("journal", lang)),
              KeyboardButton(button("lang", lang))],
         ],
+        resize_keyboard=True,
+        is_persistent=True,
+    )
+
+
+def ready_keyboard(lang: str = DEFAULT_LANG) -> ReplyKeyboardMarkup:
+    """Shown when a practice comes back from the Mini App: make it, or cancel."""
+    return ReplyKeyboardMarkup(
+        [[KeyboardButton(button("create", lang), style="primary")], [KeyboardButton(button("cancel", lang))]],
         resize_keyboard=True,
         is_persistent=True,
     )
@@ -180,7 +187,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     context.user_data["lang"] = lang
     context.user_data.setdefault("first_seen", datetime.now(timezone.utc).isoformat())
     caption = text("welcome", lang)
-    keyboard = main_keyboard(lang, context.user_data)
+    keyboard = main_keyboard(lang)
     cover_id = context.bot_data.get("cover_file_id")
     if cover_id:
         await update.message.reply_photo(cover_id, caption=caption, reply_markup=keyboard)
@@ -193,19 +200,19 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 async def on_any_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Any other message just brings the buttons back."""
     lang = user_lang(context)
-    await update.message.reply_text(text("use_buttons", lang), reply_markup=main_keyboard(lang, context.user_data))
+    await update.message.reply_text(text("use_buttons", lang), reply_markup=main_keyboard(lang))
 
 
 async def on_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """/menu, also in Telegram's ☰ Menu button: brings the keyboard back."""
     lang = user_lang(context)
-    await update.message.reply_text(text("menu_back", lang), reply_markup=main_keyboard(lang, context.user_data))
+    await update.message.reply_text(text("menu_back", lang), reply_markup=main_keyboard(lang))
 
 
 async def on_language(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     lang = "en" if user_lang(context) == "fa" else "fa"
     context.user_data["lang"] = lang
-    await update.message.reply_text(text("lang_set", lang), reply_markup=main_keyboard(lang, context.user_data))
+    await update.message.reply_text(text("lang_set", lang), reply_markup=main_keyboard(lang))
 
 
 async def post_init(app: Application) -> None:
@@ -773,11 +780,11 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await update.effective_message.reply_text(
             text("selections_ready", lang, count=digits(len(tracks), lang),
                  minutes=digits(round(seconds / 60), lang), lines=portion_lines(payload, lang), extra=extra),
-            reply_markup=main_keyboard(lang, context.user_data),
+            reply_markup=ready_keyboard(lang),
         )
     except Exception as error:
         log.error("Could not store Mini App selections", exc_info=error)
-        await update.effective_message.reply_text(text("bad_selection", lang), reply_markup=main_keyboard(lang, context.user_data))
+        await update.effective_message.reply_text(text("bad_selection", lang), reply_markup=main_keyboard(lang))
 
 
 async def on_create_mini_app_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -790,14 +797,41 @@ async def on_create_audio_button(update: Update, context: ContextTypes.DEFAULT_T
     await create_and_send(update.message, context)
 
 
+# Users whose audio is being built right now (not persisted: a restart clears it).
+BUILDING: set[int] = set()
+
+
+async def on_cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    lang = user_lang(context)
+    if update.effective_chat.id in BUILDING:
+        await update.message.reply_text(text("busy", lang))
+        return
+    context.user_data.pop("mini_app_selections", None)
+    await update.message.reply_text(text("cancelled", lang), reply_markup=main_keyboard(lang))
+
+
 async def create_and_send(message, context: ContextTypes.DEFAULT_TYPE) -> None:
     lang = user_lang(context)
     payload = context.user_data.get("mini_app_selections")
     if not payload:
-        await message.reply_text(text("nothing_to_create", lang), reply_markup=main_keyboard(lang, context.user_data))
+        await message.reply_text(text("nothing_to_create", lang), reply_markup=main_keyboard(lang))
         return
+    user_id = message.chat_id
+    if user_id in BUILDING:
+        await message.reply_text(text("busy", lang))
+        return
+    BUILDING.add(user_id)
+    try:
+        await build_and_send(message, context, lang, payload)
+    finally:
+        BUILDING.discard(user_id)
 
-    progress = await message.reply_text(text("building", lang, percent=digits(0, lang)), reply_markup=main_keyboard(lang, context.user_data))
+
+async def build_and_send(message, context: ContextTypes.DEFAULT_TYPE, lang: str, payload: dict) -> None:
+    # No keyboard on this message: Telegram refuses to edit a message that
+    # carries a reply keyboard, and the progress text is edited as it goes.
+    # The Make / Cancel buttons stay on screen; the finished audio brings the main menu.
+    progress = await message.reply_text(text("building", lang, percent=digits(0, lang)))
     shown = {"percent": 0, "at": 0.0}
 
     async def on_progress(fraction: float) -> None:
@@ -814,7 +848,10 @@ async def create_and_send(message, context: ContextTypes.DEFAULT_TYPE) -> None:
     base_dir = os.path.dirname(os.path.abspath(__file__))
     try:
         path = await create_mini_app_mix(base_dir, payload, on_progress)
-        await progress.edit_text(text("sending", lang))
+        try:
+            await progress.edit_text(text("sending", lang))
+        except Exception:
+            pass  # only a status line; never fail the build over it
         today = datetime.now(user_tz(context)).date()
         title = text("audio_title", lang, date=date_label(today, lang))
         caption = f"🌙 {title}\n\n{portion_lines(payload, lang)}"[:1024]
@@ -826,35 +863,39 @@ async def create_and_send(message, context: ContextTypes.DEFAULT_TYPE) -> None:
                 caption=caption,
                 thumbnail=thumb,
                 filename=f"astral-practice-{today.isoformat()}.mp3",
-                reply_markup=main_keyboard(lang, context.user_data),
+                reply_markup=main_keyboard(lang),
             )
-        await progress.delete()
+        try:
+            await progress.delete()
+        except Exception:
+            pass
         # Keep the sent file's id: "My last practice" and the night reminder
         # resend it instantly, without building it again.
         context.user_data["last_audio"] = {"file_id": sent.audio.file_id, "caption": caption}
+        context.user_data.pop("mini_app_selections", None)
         counts = context.bot_data.setdefault("track_counts", {})
         for track in payload.get("tracks", []):
             counts[track.get("name", "?")] = counts.get(track.get("name", "?"), 0) + 1
         context.bot_data["mixes_created"] = context.bot_data.get("mixes_created", 0) + 1
     except Exception as error:
         log.error("Could not create Mini App mix", exc_info=error)
-        await message.reply_text(text("build_failed", lang), reply_markup=main_keyboard(lang, context.user_data))
+        # Keep the practice, so Make / Cancel can be pressed again.
+        await message.reply_text(text("build_failed", lang), reply_markup=ready_keyboard(lang))
 
 
-async def send_full_meditation(bot, chat_id: int, bot_data: dict, lang: str, caption: str,
-                               data: dict | None = None) -> None:
+async def send_full_meditation(bot, chat_id: int, bot_data: dict, lang: str, caption: str) -> None:
     """Send the app's Full Astral Meditation: the default for anyone who has not
     created their own practice. Uploaded once, then resent by Telegram's file id
     (a new upload happens only when the file is rebuilt)."""
     version = f"{os.path.getmtime(FULL_MEDITATION_PATH):.0f}"
     cached = bot_data.get("full_meditation") or {}
     if cached.get("version") == version:
-        await bot.send_audio(chat_id, cached["file_id"], caption=caption, reply_markup=main_keyboard(lang, data))
+        await bot.send_audio(chat_id, cached["file_id"], caption=caption, reply_markup=main_keyboard(lang))
         return
     with open(FULL_MEDITATION_PATH, "rb") as audio, open(COVER_THUMB_PATH, "rb") as thumb:
         sent = await bot.send_audio(
             chat_id, audio, caption=caption, title=text("full_title", lang), performer=text("performer", lang),
-            thumbnail=thumb, filename="full-astral-meditation.mp3", reply_markup=main_keyboard(lang, data),
+            thumbnail=thumb, filename="full-astral-meditation.mp3", reply_markup=main_keyboard(lang),
         )
     bot_data["full_meditation"] = {"version": version, "file_id": sent.audio.file_id}
 
@@ -863,7 +904,7 @@ async def on_full_practice(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     """The ready-made practice, for anyone who would rather not build their own."""
     lang = user_lang(context)
     await send_full_meditation(context.bot, update.effective_chat.id, context.bot_data, lang,
-                               text("full_caption", lang), context.user_data)
+                               text("full_caption", lang))
 
 
 async def on_last_practice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -872,9 +913,9 @@ async def on_last_practice(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     if not last:
         # Nothing created yet: the app's full meditation is their practice.
         await send_full_meditation(context.bot, update.effective_chat.id, context.bot_data, lang,
-                                   text("full_default", lang), context.user_data)
+                                   text("full_default", lang))
         return
-    await update.message.reply_audio(last["file_id"], caption=last.get("caption"), reply_markup=main_keyboard(lang, context.user_data))
+    await update.message.reply_audio(last["file_id"], caption=last.get("caption"), reply_markup=main_keyboard(lang))
 
 
 # --- Reminders ---------------------------------------------------------------
@@ -968,11 +1009,11 @@ async def night_job(context: ContextTypes.DEFAULT_TYPE) -> None:
     try:
         if last:
             await context.bot.send_audio(context.job.chat_id, last["file_id"], caption=text("night_message", lang),
-                                         reply_markup=main_keyboard(lang, data))
+                                         reply_markup=main_keyboard(lang))
         else:
             # Nothing created yet: send the app's full meditation instead.
             await send_full_meditation(context.bot, context.job.chat_id, context.bot_data, lang,
-                                       text("night_message", lang) + "\n\n" + text("full_default", lang), data)
+                                       text("night_message", lang) + "\n\n" + text("full_default", lang))
     except Forbidden:
         log.info("User %s blocked the bot; night reminder skipped", context.job.user_id)
 
@@ -992,12 +1033,12 @@ async def morning_job(context: ContextTypes.DEFAULT_TYPE) -> None:
         morning_id = context.bot_data.get("morning_file_id")
         if morning_id:
             await context.bot.send_audio(context.job.chat_id, morning_id, caption=text("morning_message", lang),
-                                         reply_markup=main_keyboard(lang, data))
+                                         reply_markup=main_keyboard(lang))
         else:
             with open(MORNING_PATH, "rb") as audio:
                 sent = await context.bot.send_audio(context.job.chat_id, audio, caption=text("morning_message", lang),
                                                     title=text("performer", lang), performer="☀️",
-                                                    reply_markup=main_keyboard(lang, data))
+                                                    reply_markup=main_keyboard(lang))
             context.bot_data["morning_file_id"] = sent.audio.file_id
         await context.bot.send_message(context.job.chat_id, text("journal_question", lang),
                                        reply_markup=journal_keyboard(lang, today))
@@ -1057,7 +1098,7 @@ async def weekly_job(context: ContextTypes.DEFAULT_TYPE) -> None:
     week, month = journal_overview(data, lang)
     try:
         await context.bot.send_message(context.job.chat_id, text("weekly_summary", lang, week=week, month=month),
-                                       reply_markup=main_keyboard(lang, data))
+                                       reply_markup=main_keyboard(lang))
     except Forbidden:
         pass
 
@@ -1089,7 +1130,7 @@ async def on_stats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "Most used tracks:",
         *(f"  {count}× {track_title(name, 'en')}" for name, count in top),
     ]
-    await update.message.reply_text("\n".join(lines), reply_markup=main_keyboard(user_lang(context), context.user_data))
+    await update.message.reply_text("\n".join(lines), reply_markup=main_keyboard(user_lang(context)))
 
 
 def main() -> None:
@@ -1124,6 +1165,7 @@ def main() -> None:
     app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, on_web_app_data))
     app.add_handler(MessageHandler(button_filter("full"), on_full_practice))
     app.add_handler(MessageHandler(button_filter("create"), on_create_audio_button))
+    app.add_handler(MessageHandler(button_filter("cancel"), on_cancel))
     app.add_handler(MessageHandler(button_filter("last"), on_last_practice))
     app.add_handler(MessageHandler(button_filter("remind"), on_reminders))
     app.add_handler(MessageHandler(button_filter("journal"), on_journal))
