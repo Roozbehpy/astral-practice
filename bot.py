@@ -15,9 +15,11 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from telegram import (
+    BotCommand,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
+    MenuButtonCommands,
     ReplyKeyboardMarkup,
     Update,
     WebAppInfo,
@@ -189,6 +191,12 @@ async def on_any_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     await update.message.reply_text(text("use_buttons", lang), reply_markup=main_keyboard(lang))
 
 
+async def on_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/menu, also in Telegram's ☰ Menu button: brings the keyboard back."""
+    lang = user_lang(context)
+    await update.message.reply_text(text("menu_back", lang), reply_markup=main_keyboard(lang))
+
+
 async def on_language(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     lang = "en" if user_lang(context) == "fa" else "fa"
     context.user_data["lang"] = lang
@@ -210,6 +218,12 @@ async def post_init(app: Application) -> None:
     await app.bot.set_my_short_description(
         "تمرین آسترال خودتان را با چند دکمه بسازید؛ بدون نوشتن.", language_code="fa"
     )
+    # Telegram's ☰ Menu button next to the text box lists these: one tap brings
+    # the main keyboard back if it was ever closed.
+    await app.bot.set_my_commands([BotCommand("menu", "🏠 Main menu"), BotCommand("start", "🌙 Start again")])
+    await app.bot.set_my_commands([BotCommand("menu", "🏠 منوی اصلی"), BotCommand("start", "🌙 شروع دوباره")],
+                                  language_code="fa")
+    await app.bot.set_chat_menu_button(menu_button=MenuButtonCommands())
     # Jobs are not saved between restarts: schedule everyone's reminders again.
     for user_id, data in app.user_data.items():
         schedule_reminders(app, user_id, data)
@@ -780,7 +794,7 @@ async def create_and_send(message, context: ContextTypes.DEFAULT_TYPE) -> None:
         await message.reply_text(text("nothing_to_create", lang), reply_markup=main_keyboard(lang))
         return
 
-    progress = await message.reply_text(text("building", lang, percent=digits(0, lang)))
+    progress = await message.reply_text(text("building", lang, percent=digits(0, lang)), reply_markup=main_keyboard(lang))
     shown = {"percent": 0, "at": 0.0}
 
     async def on_progress(fraction: float) -> None:
@@ -923,7 +937,8 @@ async def night_job(context: ContextTypes.DEFAULT_TYPE) -> None:
     last = data.get("last_audio")
     try:
         if last:
-            await context.bot.send_audio(context.job.chat_id, last["file_id"], caption=text("night_message", lang))
+            await context.bot.send_audio(context.job.chat_id, last["file_id"], caption=text("night_message", lang),
+                                         reply_markup=main_keyboard(lang))
         else:
             await context.bot.send_message(context.job.chat_id, text("night_no_audio", lang),
                                            reply_markup=main_keyboard(lang))
@@ -945,11 +960,13 @@ async def morning_job(context: ContextTypes.DEFAULT_TYPE) -> None:
     try:
         morning_id = context.bot_data.get("morning_file_id")
         if morning_id:
-            await context.bot.send_audio(context.job.chat_id, morning_id, caption=text("morning_message", lang))
+            await context.bot.send_audio(context.job.chat_id, morning_id, caption=text("morning_message", lang),
+                                         reply_markup=main_keyboard(lang))
         else:
             with open(MORNING_PATH, "rb") as audio:
                 sent = await context.bot.send_audio(context.job.chat_id, audio, caption=text("morning_message", lang),
-                                                    title=text("performer", lang), performer="☀️")
+                                                    title=text("performer", lang), performer="☀️",
+                                                    reply_markup=main_keyboard(lang))
             context.bot_data["morning_file_id"] = sent.audio.file_id
         await context.bot.send_message(context.job.chat_id, text("journal_question", lang),
                                        reply_markup=journal_keyboard(lang, today))
@@ -1008,7 +1025,8 @@ async def weekly_job(context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     week, month = journal_overview(data, lang)
     try:
-        await context.bot.send_message(context.job.chat_id, text("weekly_summary", lang, week=week, month=month))
+        await context.bot.send_message(context.job.chat_id, text("weekly_summary", lang, week=week, month=month),
+                                       reply_markup=main_keyboard(lang))
     except Forbidden:
         pass
 
@@ -1040,7 +1058,7 @@ async def on_stats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "Most used tracks:",
         *(f"  {count}× {track_title(name, 'en')}" for name, count in top),
     ]
-    await update.message.reply_text("\n".join(lines))
+    await update.message.reply_text("\n".join(lines), reply_markup=main_keyboard(user_lang(context)))
 
 
 def main() -> None:
@@ -1060,6 +1078,7 @@ def main() -> None:
            .persistence(persistence).post_init(post_init).build())
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("stats", on_stats))
+    app.add_handler(CommandHandler("menu", on_menu))
     app.add_handler(CallbackQueryHandler(on_create, pattern=f"^{CREATE}$"))
     app.add_handler(CallbackQueryHandler(on_create_mini_app_audio, pattern="^create_mini_app_audio$"))
     app.add_handler(CallbackQueryHandler(on_reminder_choice, pattern="^rem:"))

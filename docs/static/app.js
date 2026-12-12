@@ -33,11 +33,11 @@ const UI = {
     chooseMainFirst: "Choose the main audio first.",
     full: "The timeline holds up to 8 portions.",
     empty: "No portions yet. Tap a ready-made practice or add a portion.",
-    start: "Start",
-    end: "End",
+    nothingToPreview: "Choose an audio first, then press ▶.",
+    previewFailed: "This preview could not be played.",
     bgForPortion: "Background for this portion",
     bgVolume: "Background volume",
-    loopPortion: "Loop under this portion",
+    loopPortion: "🔁 Repeat the background ({bg}) until this portion ends ({main})",
     remove: "Remove",
     with: "with",
     addOne: "Add at least one portion.",
@@ -73,11 +73,11 @@ const UI = {
     chooseMainFirst: "اول صدای اصلی را انتخاب کنید.",
     full: "خط زمان حداکثر ۸ بخش دارد.",
     empty: "هنوز بخشی نیست. یک تمرین آماده را بزنید یا بخشی اضافه کنید.",
-    start: "شروع",
-    end: "پایان",
+    nothingToPreview: "اول یک صدا انتخاب کنید، بعد ▶ را بزنید.",
+    previewFailed: "این پیش‌نمایش پخش نشد.",
     bgForPortion: "پس‌زمینهٔ این بخش",
     bgVolume: "بلندی پس‌زمینه",
-    loopPortion: "تکرار زیر این بخش",
+    loopPortion: "🔁 تکرار پس‌زمینه ({bg}) تا پایان این بخش ({main})",
     remove: "حذف",
     with: "همراه",
     addOne: "دست‌کم یک بخش اضافه کنید.",
@@ -194,7 +194,12 @@ const formatTime = (s) => {
   return digits(`${m}:${x}`);
 };
 const haptic = (kind = "light") => tg?.HapticFeedback?.impactOccurred?.(kind);
-const status = (text) => ($("#status").textContent = text);
+let statusTimer = null;
+const status = (text) => {
+  $("#status").textContent = text;
+  clearTimeout(statusTimer);
+  if (text) statusTimer = setTimeout(() => ($("#status").textContent = ""), 4000);
+};
 
 // Tracks grouped for the combo boxes.
 const GROUP_TESTS = [
@@ -238,9 +243,14 @@ player.addEventListener("ended", stopPreview);
 function togglePreview(name, button) {
   if (playingButton === button) return stopPreview();
   stopPreview();
-  if (!name) return;
+  if (!name) return status(t("nothingToPreview"));
+  status("");
   player.src = "./previews/" + name.split("/").map(encodeURIComponent).join("/");
-  player.play().catch(stopPreview);
+  player.play().catch((error) => {
+    // Pressing another ▶ quickly interrupts this one: that is not a failure.
+    if (error?.name !== "AbortError") status(t("previewFailed"));
+    if (playingButton === button) stopPreview();
+  });
   playingButton = button;
   button.textContent = "■";
   haptic();
@@ -248,8 +258,10 @@ function togglePreview(name, button) {
 document.addEventListener("click", (e) => {
   const button = e.target.closest("[data-preview-for]");
   if (button) togglePreview($("#" + button.dataset.previewFor).value, button);
-  const portionButton = e.target.closest("[data-preview-bg]");
-  if (portionButton) togglePreview(sequence[Number(portionButton.dataset.previewBg)]?.bg?.name, portionButton);
+  const bgButton = e.target.closest("[data-preview-bg]");
+  if (bgButton) togglePreview(sequence[Number(bgButton.dataset.previewBg)]?.bg?.name, bgButton);
+  const mainButton = e.target.closest("[data-preview-main]");
+  if (mainButton) togglePreview(sequence[Number(mainButton.dataset.previewMain)]?.name, mainButton);
 });
 
 // ---------------------------------------------------------------- rendering
@@ -318,23 +330,31 @@ $("#addPortion").addEventListener("click", () => {
   renderTimeline();
 });
 
+// The repeat option only matters, and is only shown, when the background is
+// shorter than the portion; a longer background simply stops with the portion.
+function repeatOption(x, i) {
+  const bgLength = tracks.find((track) => track.name === x.bg.name)?.duration ?? 0;
+  if (bgLength >= x.duration - 0.5) return "";
+  const label = t("loopPortion").replace("{bg}", formatTime(bgLength)).replace("{main}", formatTime(x.duration));
+  return `<label class="check"><input type="checkbox" data-bg-field="loop" data-index="${i}"${x.bg.loop ? " checked" : ""}> ${esc(label)}</label>`;
+}
+
 function portionHtml(x, i) {
   const bgControls = x.bg
-    ? `<div class="control"><label>${t("bgVolume")} <span data-label="bgvolume-${i}">${digits(x.bg.volume)}%</span></label><input type="range" min="0" max="200" step="5" value="${x.bg.volume}" data-bg-field="volume" data-index="${i}"></div><label class="check"><input type="checkbox" data-bg-field="loop" data-index="${i}"${x.bg.loop ? " checked" : ""}> ${t("loopPortion")}</label>`
+    ? `<div class="control"><label>${t("bgVolume")} <span data-label="bgvolume-${i}">${digits(x.bg.volume)}%</span></label><input type="range" min="0" max="200" step="5" value="${x.bg.volume}" data-bg-field="volume" data-index="${i}"></div>${repeatOption(x, i)}`
     : "";
   return `<article class="timeline-item g${groupOf(x.name)}" data-index="${i}">
     <div class="item-head">
       <div><strong>${digits(i + 1)}. ${esc(titleOf(x.name))}</strong><small data-label="length-${i}">${formatTime(x.end - x.start)}${x.bg ? ` · ${t("with")} ${esc(titleOf(x.bg.name))}` : ""}</small></div>
       <div class="move">
+        <button type="button" class="play" data-preview-main="${i}" aria-label="Preview">▶</button>
         <button type="button" data-move="${i}" data-dir="-1" aria-label="Up"${i === 0 ? " disabled" : ""}>↑</button>
         <button type="button" data-move="${i}" data-dir="1" aria-label="Down"${i === sequence.length - 1 ? " disabled" : ""}>↓</button>
       </div>
     </div>
     <div class="controls">
-      <div class="control"><label>${t("start")} <span data-label="start-${i}">${formatTime(x.start)}</span></label><input type="range" min="0" max="${x.duration}" step="1" value="${x.start}" data-field="start" data-index="${i}"></div>
-      <div class="control"><label>${t("end")} <span data-label="end-${i}">${formatTime(x.end)}</span></label><input type="range" min="0" max="${x.duration}" step="1" value="${x.end}" data-field="end" data-index="${i}"></div>
-      <div class="control"><label>${t("volume")} <span data-label="volume-${i}">${digits(x.volume)}%</span></label><input type="range" min="0" max="200" step="5" value="${x.volume}" data-field="volume" data-index="${i}"></div>
-      <div class="portion-bg"><label>${t("bgForPortion")}</label><div class="pick"><select data-bg-name data-index="${i}">${trackOptions(x.bg?.name ?? "", t("noBackground"))}</select><button type="button" class="play" data-preview-bg="${i}" aria-label="Preview">▶</button></div>${bgControls}</div>
+      <div class="control wide"><label>${t("volume")} <span data-label="volume-${i}">${digits(x.volume)}%</span></label><input type="range" min="0" max="200" step="5" value="${x.volume}" data-field="volume" data-index="${i}"></div>
+      <div class="portion-bg"><label>${t("bgForPortion")}</label><div class="pick"><select data-bg-name data-index="${i}">${trackOptions(x.bg?.name ?? "", t("noBackground"))}</select>${x.bg ? `<button type="button" class="play" data-preview-bg="${i}" aria-label="Preview">▶</button>` : ""}</div>${bgControls}</div>
       <button type="button" class="remove" data-remove="${i}">${t("remove")}</button>
     </div>
   </article>`;
@@ -357,11 +377,7 @@ function renderTimeline() {
   timeline.querySelectorAll("[data-field]").forEach((input) => {
     input.addEventListener("input", () => {
       const i = Number(input.dataset.index), x = sequence[i], value = Number(input.value);
-      if (input.dataset.field === "start") x.start = Math.min(value, x.end);
-      if (input.dataset.field === "end") x.end = Math.max(value, x.start);
       if (input.dataset.field === "volume") x.volume = value;
-      setLabel(`start-${i}`, formatTime(x.start));
-      setLabel(`end-${i}`, formatTime(x.end));
       setLabel(`volume-${i}`, `${digits(x.volume)}%`);
       setLabel(`length-${i}`, formatTime(x.end - x.start) + (x.bg ? ` · ${t("with")} ${titleOf(x.bg.name)}` : ""));
       renderSummary();

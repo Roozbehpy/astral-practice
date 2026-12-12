@@ -37,6 +37,7 @@ TEXT = {
         "en": "Use the buttons below 👇",
     },
     "lang_set": {"fa": "زبان: فارسی ✓", "en": "Language: English ✓"},
+    "menu_back": {"fa": "🏠 منوی اصلی پایین صفحه است 👇", "en": "🏠 The main menu is at the bottom 👇"},
     "selections_ready": {
         "fa": "✅ تمرین آماده است: {count} بخش، {minutes} دقیقه\n\n{lines}{extra}\n\n«🎵 ساخت فایل صوتی» را بزنید.",
         "en": "✅ Practice ready: {count} portion(s), {minutes} min\n\n{lines}{extra}\n\nTap \"🎵 Create Audio\".",

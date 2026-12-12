@@ -298,6 +298,14 @@ button.secondary {
   font-size: 14px;
   font-weight: 600;
 }
+.move .play {
+  width: 38px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.pick:has(select:only-child) {
+  grid-template-columns: 1fr;
+}
 .move button:disabled {
   opacity: 0.35;
 }
@@ -315,6 +323,9 @@ input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
   height: 28px;
+}
+.control.wide {
+  grid-column: 1 / -1;
 }
 .portion-bg {
   grid-column: 1 / -1;
@@ -360,11 +371,26 @@ input[type="range"] {
   font-weight: 800;
   box-shadow: 0 -10px 24px 12px var(--bg);
 }
+/* Messages float just above the Done button, so they are seen anywhere on the page. */
 #status {
-  min-height: 20px;
-  color: var(--soft);
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 11;
+  max-width: min(92vw, 520px);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
   text-align: center;
   font-size: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+#status:empty {
+  display: none;
 }
 @media (max-width: 420px) {
   .controls {
