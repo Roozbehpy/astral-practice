@@ -353,7 +353,7 @@ PARTS = {
                [ambience(TEMPLE_SFX)]),
     "jungle": ("Imagination - Jungle.mp3", "Imagination - Jungle", lambda: JUNGLE, True, [ambience(JUNGLE_SFX)]),
     "sea": ("Imagination - Calm Sea.mp3", "Imagination - Calm Sea", lambda: SEA, True, [ambience(SEA_SFX)]),
-    "before": ("Before Sleep.mp3", "Before Sleep", before_sleep, True, []),
+    "before": ("Before Sleep.mp3", "Before Sleep", before_sleep, True, [ambience(WATER_SFX, lufs=-38)]),
     # The prayer and water beds are added in main() from --prayer.
 }
 
