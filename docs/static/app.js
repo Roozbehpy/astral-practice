@@ -102,6 +102,7 @@ const FA_TITLES = {
   "Imagination - Spiritual Temple.mp3": "تصویرسازی: معبد معنوی",
   "Imagination - Jungle.mp3": "تصویرسازی: جنگل",
   "Imagination - Calm Sea.mp3": "تصویرسازی: دریای آرام",
+  "Before Sleep.mp3": "پیش از خواب",
   "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3": "دعا: ای پدر ما (آبوون)",
   "Prayers/asma ol hosna.mp3": "دعا: اسماء الحسنی",
   "Prayers/دعای نور-ابوذر الحلواجی.mp3": "دعای نور (ابوذر الحلواجی)",
@@ -208,7 +209,7 @@ const status = (text) => {
 
 // Tracks grouped for the combo boxes.
 const GROUP_TESTS = [
-  (x) => /^(Sleep|Astral) /.test(x.name),
+  (x) => /^(Sleep|Astral|Before Sleep)\b/.test(x.name),
   (x) => x.name.startsWith("Imagination"),
   (x) => x.name.startsWith("Prayers/"),
   () => true,

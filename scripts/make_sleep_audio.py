@@ -320,6 +320,30 @@ def list_prayers() -> list:
 
 # key: (filename, title, steps, add to Mini App manifest, background tracks)
 # Files in the manifest are saved in audio/ for mixing; the rest in output/.
+# Before sleep: the opening line once, then the affirmation whispered slowly,
+# phrase by phrase, a little quieter each round.
+BEFORE_SLEEP_PHRASES = [
+    "الان من اینجا هستم.",
+    "تا لحظاتی دیگر، این بدن به خواب خواهد رفت…",
+    "و من در جای دیگری خواهم بود؛ در مکانی دیگر.",
+    "بنابراین، من خودم را می‌یابم.",
+    "من باید به خاطر بیاورم…",
+    "که بدن فیزیکی را اینجا ترک کرده‌ام.",
+    "در این رختخواب می‌خوابم…",
+    "و استراحت می‌کنم.",
+]
+
+
+def before_sleep(rounds: int = 7):
+    steps = [pause(2), whisper("اگر زمانی‌که در رختخواب چشمانتان را می‌بندید، به خود بگویید:"), pause(4)]
+    for r in range(rounds):
+        volume = 1.0 - 0.35 * r / (rounds - 1)
+        for phrase in BEFORE_SLEEP_PHRASES:
+            steps += [whisper(phrase, volume), pause(1.8)]
+        steps.append(pause(6))
+    return steps
+
+
 PARTS = {
     "1": ("Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: PART_1, True, []),
     "2": ("Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
@@ -329,6 +353,7 @@ PARTS = {
                [ambience(TEMPLE_SFX)]),
     "jungle": ("Imagination - Jungle.mp3", "Imagination - Jungle", lambda: JUNGLE, True, [ambience(JUNGLE_SFX)]),
     "sea": ("Imagination - Calm Sea.mp3", "Imagination - Calm Sea", lambda: SEA, True, [ambience(SEA_SFX)]),
+    "before": ("Before Sleep.mp3", "Before Sleep", before_sleep, True, []),
     # The prayer and water beds are added in main() from --prayer.
 }
 

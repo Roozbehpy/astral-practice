@@ -26,6 +26,11 @@
       "duration": 243.542
     },
     {
+      "name": "Before Sleep.mp3",
+      "title": "Before Sleep",
+      "duration": 282.296
+    },
+    {
       "name": "Crickets.mp3",
       "title": "Crickets",
       "duration": 1231.427
@@ -61,16 +66,6 @@
       "duration": 197.568
     },
     {
-      "name": "Mantra RUSTI (5 min).mp3",
-      "title": "Mantra RUSTI (5 min)",
-      "duration": 300.0
-    },
-    {
-      "name": "Mantra TAI RE RE RE (5 min).mp3",
-      "title": "Mantra TAI RE RE RE (5 min)",
-      "duration": 300.0
-    },
-    {
       "name": "Mantra FA RA ON (5 min).mp3",
       "title": "Mantra FA RA ON (5 min)",
       "duration": 300.0
@@ -78,6 +73,16 @@
     {
       "name": "Mantra LA RA (5 min).mp3",
       "title": "Mantra LA RA (5 min)",
+      "duration": 300.0
+    },
+    {
+      "name": "Mantra RUSTI (5 min).mp3",
+      "title": "Mantra RUSTI (5 min)",
+      "duration": 300.0
+    },
+    {
+      "name": "Mantra TAI RE RE RE (5 min).mp3",
+      "title": "Mantra TAI RE RE RE (5 min)",
       "duration": 300.0
     },
     {
