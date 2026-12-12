@@ -12,6 +12,9 @@ Usage:
   .venv/bin/python scripts/make_sleep_audio.py --list-voices   # pick a voice id
   .venv/bin/python scripts/make_sleep_audio.py                 # build all three files
   .venv/bin/python scripts/make_sleep_audio.py --only full     # rebuild one part (1, 2, morning or full)
+  .venv/bin/python scripts/make_sleep_audio.py --list-prayers  # prayers in audio/Prayers
+  .venv/bin/python scripts/make_sleep_audio.py --only full --prayer "asma ol hosna.mp3"
+                                       # full meditation with that prayer under Ham-Sah (max 12 min)
 
 Spoken phrases are cached in audio/.tts-cache, so re-running only pays for changed text.
 """
@@ -167,7 +170,8 @@ EXIT_3 = [
 
 
 def full_meditation():
-    return PART_1 + [mark("relaxed")] + ham_sah_part(cycles=40, closing=False) + DEEPEN + EXIT_1 + EXIT_2 + EXIT_3
+    return (PART_1 + [mark("relaxed")] + ham_sah_part(cycles=40, closing=False)
+            + [mark("after_ham_sah")] + DEEPEN + EXIT_1 + EXIT_2 + EXIT_3)
 
 
 MORNING = [
@@ -190,13 +194,30 @@ MORNING = [
 
 SAH_TEXT = "[exhales softly] ساه"
 
-# Background tracks: looped, mixed under the voice at a fixed gain.
+# Background tracks mixed under the voice.
 # start: 0 or the name of a mark(); length: seconds, or None to run to the end.
-CRICKETS = {"path": os.path.join(AUDIO_DIR, "Crickets.mp3"), "start": 0, "length": None,
-            "gain_db": -16, "fade_in": 20, "fade_out": 180}
+# loop: repeat the file to fill the length (otherwise it plays once).
+# gain_db: a fixed gain; lufs: instead, level the file to this loudness.
+CRICKETS = {"path": os.path.join(AUDIO_DIR, "Crickets.mp3"), "start": "after_ham_sah", "length": None,
+            "loop": True, "gain_db": -16, "fade_in": 30, "fade_out": 180}
 # FA RA ON is much louder than the crickets (-12 vs -24 LUFS), hence the lower gain.
-FA_RA_ON = {"path": os.path.join(AUDIO_DIR, "FA RA ON (2).mp3"), "start": "relaxed", "length": 600,
-            "gain_db": -30, "fade_in": 30, "fade_out": 60}
+FA_RA_ON = {"path": os.path.join(AUDIO_DIR, "FA RA ON (2).mp3"), "start": "after_ham_sah", "length": 600,
+            "loop": True, "gain_db": -30, "fade_in": 30, "fade_out": 60}
+
+# A prayer from audio/Prayers plays under the Ham-Sah breathing, once,
+# cut to 12 minutes if it is longer. Choose it with --prayer.
+PRAYERS_DIR = os.path.join(AUDIO_DIR, "Prayers")
+PRAYER_MAX_SECONDS = 720
+DEFAULT_PRAYER = "Lord's Prayer (Abwoon D'bashmaya).mp3"
+
+
+def prayer_bed(filename: str) -> dict:
+    return {"path": os.path.join(PRAYERS_DIR, filename), "start": "relaxed", "length": PRAYER_MAX_SECONDS,
+            "loop": False, "lufs": -34, "fade_in": 5, "fade_out": 30}
+
+
+def list_prayers() -> list:
+    return sorted(f for f in os.listdir(PRAYERS_DIR) if f.lower().endswith((".mp3", ".m4a", ".wav", ".ogg")))
 
 # key: (filename, title, steps, add to Mini App manifest, background tracks)
 PARTS = {
@@ -204,6 +225,7 @@ PARTS = {
     "2": ("Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
     "morning": ("Morning Retrospection.mp3", "Morning Retrospection", lambda: MORNING, False, []),
     "full": ("Full Astral Meditation.mp3", "Full Astral Meditation", full_meditation, True, [CRICKETS, FA_RA_ON]),
+    # The prayer bed is added in main() from --prayer.
 }
 
 
@@ -261,6 +283,21 @@ def scaled(samples: array.array, volume: float) -> array.array:
     return array.array("h", (int(s * volume) for s in samples))
 
 
+def file_duration(path: str) -> float:
+    return float(subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip())
+
+
+def file_loudness(path: str) -> float:
+    stderr = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", path, "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    ).stderr
+    return float(json.loads(stderr[stderr.rindex("{"):stderr.rindex("}") + 1])["input_i"])
+
+
 def build(client: httpx.Client, steps: list, output_path: str, beds: list | None = None) -> float:
     sah_clip = trim_silence(decode(synthesize(client, SAH_TEXT)))
     out = array.array("h")
@@ -309,11 +346,19 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
             for index, bed in enumerate(beds, start=1):
                 start = marks[bed["start"]] if isinstance(bed["start"], str) else float(bed["start"])
                 length = min(bed["length"] or duration - start, duration - start)
-                inputs += ["-stream_loop", "-1", "-i", bed["path"]]
+                fade_out = bed["fade_out"]
+                if bed["loop"]:
+                    inputs += ["-stream_loop", "-1", "-i", bed["path"]]
+                else:
+                    inputs += ["-i", bed["path"]]
+                    own = file_duration(bed["path"])
+                    if own <= length:
+                        length, fade_out = own, min(3, own / 2)  # plays whole: only a short tail fade
+                gain = bed["lufs"] - file_loudness(bed["path"]) if "lufs" in bed else bed["gain_db"]
                 chains.append(
                     f"[{index}:a]aformat=channel_layouts=mono,aresample={RATE},atrim=duration={length:.3f},"
-                    f"asetpts=PTS-STARTPTS,volume={bed['gain_db']}dB,afade=t=in:d={bed['fade_in']},"
-                    f"afade=t=out:st={max(0.0, length - bed['fade_out']):.3f}:d={bed['fade_out']},"
+                    f"asetpts=PTS-STARTPTS,volume={gain:.2f}dB,afade=t=in:d={bed['fade_in']},"
+                    f"afade=t=out:st={max(0.0, length - fade_out):.3f}:d={fade_out},"
                     f"adelay={int(start * 1000)}[bed{index}]"
                 )
                 labels.append(f"[bed{index}]")
@@ -355,7 +400,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--list-voices", action="store_true")
     parser.add_argument("--only", choices=list(PARTS))
+    parser.add_argument("--prayer", default=DEFAULT_PRAYER,
+                        help="file in audio/Prayers to play under Ham-Sah in the full meditation")
+    parser.add_argument("--list-prayers", action="store_true")
     args = parser.parse_args()
+
+    if args.list_prayers:
+        print("\n".join(list_prayers()))
+        return
+    if args.prayer not in list_prayers():
+        sys.exit(f"Unknown prayer {args.prayer!r}. Choose one of:\n  " + "\n  ".join(list_prayers()))
 
     if not API_KEY:
         sys.exit("ELEVENLABS_API_KEY is missing: add it to .env")
@@ -373,6 +427,9 @@ def main() -> None:
             continue
         print(f"Building {filename} ...")
         output_path = os.path.join(AUDIO_DIR, filename)
+        if key == "full":
+            beds = beds + [prayer_bed(args.prayer)]
+            print(f"  prayer: {args.prayer}")
         duration = build(client, steps(), output_path, beds)
         if in_manifest:
             update_manifest(filename, title, duration)

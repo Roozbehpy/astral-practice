@@ -463,6 +463,11 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
         json.dumps(normalized, sort_keys=True).encode()
         + f"|fade={fade_seconds}|end_fade={end_fade:.3f}".encode()
         + json.dumps({k: v for k, v in (background or {}).items() if k != "path"}, sort_keys=True).encode()
+        # A regenerated source file (same name, new audio) must not reuse an old mix.
+        + "".join(
+            f"|{os.path.getmtime(path):.6f}:{os.path.getsize(path)}"
+            for path in source_paths + ([background["path"]] if background else [])
+        ).encode()
     ).hexdigest()[:16]
     output_path = os.path.join(cache_dir, f"mix-{cache_key}.mp3")
     if os.path.isfile(output_path):
