@@ -4,6 +4,7 @@ Stage 1: /start shows a single "Create" button.
 """
 import asyncio
 import hashlib
+import re
 import json
 import logging
 import os
@@ -104,28 +105,55 @@ def practice_keyboard(base_dir: str, selected: list[str] | None = None) -> Inlin
     return InlineKeyboardMarkup(rows)
 
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    context.user_data["selected_audio"] = []
-    context.user_data["fade_seconds"] = 0
-    mini_app_url = os.environ.get("MINI_APP_URL", "").strip()
+OPEN_CREATOR_TEXT = "🧩 Open Practice Creator"
+CREATE_AUDIO_TEXT = "🎵 Create Audio"
 
-    if mini_app_url.startswith("https://"):
-        # Must be a reply-keyboard button: Telegram.WebApp.sendData() only works
-        # for Mini Apps launched from a KeyboardButton, not an inline button.
-        keyboard = ReplyKeyboardMarkup(
-            [[KeyboardButton("🧩 Open Practice Creator", web_app=WebAppInfo(url=mini_app_url))]],
-            resize_keyboard=True,
-        )
-    else:
-        keyboard = InlineKeyboardMarkup([[
+
+def main_keyboard():
+    """The keyboard that always stays at the bottom of the chat, so nobody has to type."""
+    mini_app_url = os.environ.get("MINI_APP_URL", "").strip()
+    if not mini_app_url.startswith("https://"):
+        return InlineKeyboardMarkup([[
             InlineKeyboardButton("Practice Creator unavailable", callback_data="creator_unavailable")
         ]])
-
-    await update.message.reply_text(
-        "Create your own astral practice.\n\nTap \"🧩 Open Practice Creator\" on the keyboard below.",
-        reply_markup=keyboard,
+    # Must be a reply-keyboard button: Telegram.WebApp.sendData() only works
+    # for Mini Apps launched from a KeyboardButton, not an inline button.
+    return ReplyKeyboardMarkup(
+        [
+            [KeyboardButton(OPEN_CREATOR_TEXT, web_app=WebAppInfo(url=mini_app_url))],
+            [KeyboardButton(CREATE_AUDIO_TEXT)],
+        ],
+        resize_keyboard=True,
+        is_persistent=True,
     )
+
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    context.user_data["selected_audio"] = []
+    context.user_data["fade_seconds"] = 0
+    await update.message.reply_text(
+        "Create your own astral practice.\n\n"
+        f"1. Tap \"{OPEN_CREATOR_TEXT}\" below and build your mix.\n"
+        f"2. Press Done, then tap \"{CREATE_AUDIO_TEXT}\".",
+        reply_markup=main_keyboard(),
+    )
+
+
+async def on_any_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Any other message just brings the buttons back."""
+    await update.message.reply_text(
+        f"Use the buttons below: \"{OPEN_CREATOR_TEXT}\" to build a mix, \"{CREATE_AUDIO_TEXT}\" to make it.",
+        reply_markup=main_keyboard(),
+    )
+
+
+async def post_init(app: Application) -> None:
+    # Shown before a new user presses Start, and in the bot's profile.
+    await app.bot.set_my_description(
+        "Build your own astral practice audio: relaxation, Ham-Sah, prayers, mantras and nature sounds.\n\n"
+        "Tap Start below. Everything else is done with buttons, no typing needed."
+    )
+    await app.bot.set_my_short_description("Build your own astral practice audio with buttons, no typing.")
 
 
 async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -398,6 +426,43 @@ async def on_create(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await query.message.reply_text("The audio could not be created or sent. Please try again; Telegram may be temporarily unavailable.")
 
 
+async def read_background(audio_dir: str, requested: dict | None, span: float) -> dict | None:
+    """A background layer request ({name, volume, loop}) checked and sized to `span` seconds."""
+    requested = requested or {}
+    if not requested.get("name"):
+        return None
+    name = str(requested["name"])
+    path = audio_path(audio_dir, name)
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"Missing background track: {name}")
+    loop = bool(requested.get("loop", True))
+    length = span if loop else min(await audio_duration(path), span)
+    return {
+        "name": name,
+        "path": path,
+        "volume": max(0.0, min(float(requested.get("volume", 40)), 200)) / 100,
+        "loop": loop,
+        "length": length,
+        "cut": length >= span - 0.01,  # still playing when its span ends
+    }
+
+
+def background_filter(input_index: int, layer: dict, label: str, delay: float = 0.0,
+                      fade_in: float = 0.0, fade_out: float = 3.0) -> str:
+    fades = ""
+    if fade_in > 0:
+        fades += f",afade=t=in:d={min(fade_in, layer['length'] / 2):.3f}"
+    if fade_out > 0:
+        fade_out = min(fade_out, layer["length"] / 2)
+        fades += f",afade=t=out:st={layer['length'] - fade_out:.3f}:d={fade_out:.3f}:curve=qsin"
+    delay_filter = f",adelay={int(delay * 1000)}:all=1" if delay > 0 else ""
+    return (
+        f"[{input_index}:a]aformat=channel_layouts=mono,aresample=48000,"
+        f"atrim=duration={layer['length']:.3f},asetpts=PTS-STARTPTS,"
+        f"volume={layer['volume']:.3f}{fades}{delay_filter}[{label}]"
+    )
+
+
 async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
     tracks = payload.get("tracks", [])
     fade_seconds = max(0, min(float(payload.get("fadeSeconds", 0)), 120))
@@ -441,42 +506,36 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
     # woken by an abrupt stop: up to END_FADE_SECONDS, at most half the track.
     end_fade = min(END_FADE_SECONDS, normalized[-1]["duration"] / 2)
 
-    # Length of the sequence once crossfade overlaps are taken out.
-    overlaps = 0.0
-    if fade_seconds > 0:
-        for index in range(1, len(normalized)):
-            overlaps += min(fade_seconds, normalized[index - 1]["duration"], normalized[index]["duration"])
-    sequence_duration = total_duration - overlaps
+    # Where each track starts in the mix, once crossfade overlaps are taken out.
+    offsets = [0.0]
+    for index in range(1, len(normalized)):
+        overlap = min(fade_seconds, normalized[index - 1]["duration"], normalized[index]["duration"]) if fade_seconds > 0 else 0.0
+        offsets.append(offsets[-1] + normalized[index - 1]["duration"] - overlap)
+    sequence_duration = offsets[-1] + normalized[-1]["duration"]
 
-    # Optional background layer: one track played under the whole sequence
-    # (for example crickets under FA RA ON), looped or once, at its own volume.
-    background = None
-    requested = payload.get("background") or {}
-    if requested.get("name"):
-        name = str(requested["name"])
-        path = audio_path(audio_dir, name)
-        if not os.path.isfile(path):
-            raise FileNotFoundError(f"Missing background track: {name}")
-        loop = bool(requested.get("loop", True))
-        length = sequence_duration if loop else min(await audio_duration(path), sequence_duration)
-        background = {
-            "name": name,
-            "path": path,
-            "volume": max(0.0, min(float(requested.get("volume", 40)), 200)) / 100,
-            "loop": loop,
-            "length": length,
-            # Fade the layer out only when it is cut off at the end of the mix.
-            "fade": min(END_FADE_SECONDS, length / 2) if length >= sequence_duration - 0.01 else 0.0,
-        }
+    # Optional background layer under the whole sequence (for example crickets).
+    background = await read_background(audio_dir, payload.get("background"), sequence_duration)
+
+    # Optional background for each portion, playing only under that track
+    # (for example a prayer under Ham-Sah, crickets under the exits).
+    portion_backgrounds = []
+    for index, track in enumerate(tracks):
+        layer = await read_background(audio_dir, track.get("bg"), normalized[index]["duration"])
+        if layer:
+            layer["track"] = index
+            layer["delay"] = offsets[index]
+            portion_backgrounds.append(layer)
+    layers = ([background] if background else []) + portion_backgrounds
 
     cache_key = hashlib.sha256(
         json.dumps(normalized, sort_keys=True).encode()
         + f"|fade={fade_seconds}|end_fade={end_fade:.3f}".encode()
-        + json.dumps({k: v for k, v in (background or {}).items() if k != "path"}, sort_keys=True).encode()
+        + json.dumps([{k: v for k, v in layer.items() if k != "path"} for layer in layers], sort_keys=True).encode()
+        + (b"|global-bg" if background else b"")
         # A regenerated source file (same name, new audio) must not reuse an old mix.
         + "".join(
             f"|{os.path.getmtime(path):.6f}:{os.path.getsize(path)}"
-            for path in source_paths + ([background["path"]] if background else [])
+            for path in source_paths + [layer["path"] for layer in layers]
         ).encode()
     ).hexdigest()[:16]
     output_path = os.path.join(cache_dir, f"mix-{cache_key}.mp3")
@@ -512,20 +571,26 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
             filters.append(f"[{current_label}][{next_label}]acrossfade=d={overlap:.3f}:c1=tri:c2=tri[{output_label}]")
             current_label = output_label
 
-    if background:
-        if background["loop"]:
-            command.extend(["-stream_loop", "-1"])
-        command.extend(["-i", background["path"]])
-        fade = ""
-        if background["fade"] > 0:
-            fade = f",afade=t=out:st={background['length'] - background['fade']:.3f}:d={background['fade']:.3f}:curve=qsin"
-        filters.append(
-            f"[{len(normalized)}:a]aformat=channel_layouts=mono,aresample=48000,"
-            f"atrim=duration={background['length']:.3f},asetpts=PTS-STARTPTS,"
-            f"volume={background['volume']:.3f}{fade}[bg]"
-        )
+    if layers:
+        labels = []
+        for number, layer in enumerate(layers):
+            if layer["loop"]:
+                command.extend(["-stream_loop", "-1"])
+            command.extend(["-i", layer["path"]])
+            input_index = len(normalized) + number
+            label = f"bg{number}"
+            if "track" not in layer:
+                # Whole-mix layer: fade out with the mix only when it is cut off at the end.
+                fade_out = min(END_FADE_SECONDS, layer["length"] / 2) if layer["cut"] else 0.0
+                filters.append(background_filter(input_index, layer, label, fade_out=fade_out))
+            else:
+                last = layer["track"] == last_index
+                fade_out = 3.0 if not layer["cut"] else end_fade if last else 5.0
+                filters.append(background_filter(input_index, layer, label, delay=layer["delay"],
+                                                 fade_in=3.0, fade_out=fade_out))
+            labels.append(f"[{label}]")
         filters.append("[main]aformat=channel_layouts=mono,aresample=48000[fg]")
-        filters.append("[fg][bg]amix=inputs=2:duration=first:normalize=0[out]")
+        filters.append(f"[fg]{''.join(labels)}amix=inputs={len(labels) + 1}:duration=first:normalize=0[out]")
     else:
         filters.append("[main]anull[out]")
 
@@ -561,8 +626,14 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         context.user_data["mini_app_selections"] = payload
         tracks = payload.get("tracks", [])
         track_count = len(tracks)
+        def title(name) -> str:
+            return os.path.splitext(os.path.basename(str(name)))[0]
+
         selection_lines = "\n".join(
-            f"{position}. {os.path.splitext(os.path.basename(str(track.get('name', 'Unknown'))))[0]}"
+            f"{position}. {title(track.get('name', 'Unknown'))}"
+            + (f"\n     + {title(track['bg']['name'])} ({int(float(track['bg'].get('volume', 40)))}%"
+               f"{', looped' if track['bg'].get('loop', True) else ''})"
+               if (track.get("bg") or {}).get("name") else "")
             for position, track in enumerate(tracks, start=1)
         )
         fade_seconds = int(payload.get("fadeSeconds", 0))
@@ -572,11 +643,11 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         if background.get("name"):
             background_title = os.path.splitext(os.path.basename(str(background["name"])))[0]
             background_line = (
-                f"\nBackground: {background_title} ({int(float(background.get('volume', 40)))}%"
+                f"\nWhole-mix background: {background_title} ({int(float(background.get('volume', 40)))}%"
                 f"{', looped' if background.get('loop', True) else ''})"
             )
         await update.effective_message.reply_text(
-            f"Selections ready: {track_count} track{'s' if track_count != 1 else ''}.\n\n{selection_lines}\n\nOverlap: {fade_label}{background_line}",
+            f"Selections ready: {track_count} track{'s' if track_count != 1 else ''}.\n\n{selection_lines}\n\nOverlap: {fade_label}{background_line}\n\nTap \"{CREATE_AUDIO_TEXT}\" to make it.",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("🎵 Create Audio", callback_data="create_mini_app_audio")
             ]]),
@@ -589,27 +660,37 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 async def on_create_mini_app_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     await query.answer()
+    await create_and_send(query.message, context)
 
+
+async def on_create_audio_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await create_and_send(update.message, context)
+
+
+async def create_and_send(message, context: ContextTypes.DEFAULT_TYPE) -> None:
     payload = context.user_data.get("mini_app_selections")
     if not payload:
-        await query.message.reply_text("No Mini App selections were found. Please choose tracks again.")
+        await message.reply_text(
+            f"Nothing to create yet. Tap \"{OPEN_CREATOR_TEXT}\", build your mix and press Done first.",
+            reply_markup=main_keyboard(),
+        )
         return
 
-    progress = await query.message.reply_text("Creating your practice audio...")
+    progress = await message.reply_text("Creating your practice audio...")
     base_dir = os.path.dirname(os.path.abspath(__file__))
 
     try:
         audio_path = await create_mini_app_mix(base_dir, payload)
         await progress.edit_text("Sending your practice audio...")
         with open(audio_path, "rb") as audio_file:
-            await query.message.reply_audio(
+            await message.reply_audio(
                 audio=audio_file,
                 title="Custom Astral Practice",
                 filename="custom-practice.mp3",
             )
     except Exception as error:
         log.error("Could not create Mini App mix", exc_info=error)
-        await query.message.reply_text("The Mini App mix could not be created. Please try again.")
+        await message.reply_text("The Mini App mix could not be created. Please try again.")
 
 
 def main() -> None:
@@ -622,7 +703,7 @@ def main() -> None:
         write_timeout=600.0,
         media_write_timeout=600.0,
     )
-    app = Application.builder().token(token).request(request).build()
+    app = Application.builder().token(token).request(request).post_init(post_init).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(on_create, pattern=f"^{CREATE}$"))
     app.add_handler(CallbackQueryHandler(on_create_mini_app_audio, pattern="^create_mini_app_audio$"))
@@ -633,6 +714,8 @@ def main() -> None:
     app.add_handler(CallbackQueryHandler(on_fade_selected, pattern=f"^{FADE_PREFIX}"))
     app.add_handler(CallbackQueryHandler(on_audio_selected, pattern=f"^{AUDIO_PREFIX}"))
     app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, on_web_app_data))
+    app.add_handler(MessageHandler(filters.TEXT & filters.Regex(f"^{re.escape(CREATE_AUDIO_TEXT)}$"), on_create_audio_button))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_any_text))
     app.add_error_handler(on_error)
     log.info("Astral Practice bot is running")
     app.run_polling(allowed_updates=Update.ALL_TYPES)

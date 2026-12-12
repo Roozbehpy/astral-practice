@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Astral Practice Creator</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="./static/app.css?v=20261212a" />
+    <link rel="stylesheet" href="./static/app.css?v=20261212d" />
   </head>
   <body>
     <main>
@@ -14,8 +14,20 @@
         <h1>Build your mix</h1>
       </header>
       <section>
-        <h2>Audio library</h2>
-        <div id="library" class="library"></div>
+        <h2>Full Astral Meditation</h2>
+        <p class="hint">Load its 6 portions into the timeline, each with its background (prayer under Ham-Sah, crickets under the exits). Then remove, trim or change any portion and its background.</p>
+        <button id="loadFull" class="secondary" type="button">Load the portions</button>
+      </section>
+      <section>
+        <h2>Add a portion</h2>
+        <div class="add-portion">
+          <label for="mainTrack">Main audio</label>
+          <select id="mainTrack"></select>
+          <label for="addBg">Background</label>
+          <select id="addBg"></select>
+          <button id="addPortion" class="secondary" type="button">＋ Add to timeline</button>
+        </div>
+        <p class="hint">Background volume and looping can be changed in the timeline.</p>
       </section>
       <section>
         <div class="section-heading">
@@ -25,8 +37,8 @@
         <div id="timeline" class="timeline"></div>
       </section>
       <section>
-        <h2>Background layer</h2>
-        <p class="hint">Plays under the whole timeline, e.g. Crickets under FA RA ON.</p>
+        <h2>Background for the whole mix</h2>
+        <p class="hint">Plays under the whole timeline, e.g. Crickets under everything. Each portion can also have its own background in the timeline.</p>
         <select id="bgTrack">
           <option value="">None</option>
         </select>
@@ -51,6 +63,6 @@
       </button>
       <p id="status" role="status"></p>
     </main>
-    <script src="./static/app.js?v=20261212a"></script>
+    <script src="./static/app.js?v=20261212d"></script>
   </body>
 </html>

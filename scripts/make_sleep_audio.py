@@ -4,14 +4,16 @@ Builds three files in audio/ from the script in scripts/sleep-practice-script.md
   Sleep 1 - Relaxation and Supplication.mp3
   Sleep 2 - Ham-Sah.mp3
   Morning Retrospection.mp3
-  Full Astral Meditation.mp3   (relaxation, Ham-Sah, deepening, exit suggestions, over crickets)
+  output/Full Astral Meditation.mp3 (relaxation, Ham-Sah over a prayer, deepening, exits)
+  Imagination - Spiritual Temple / Jungle / Calm Sea.mp3, Water and Nature.mp3
 
 Needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in .env.
 
 Usage:
   .venv/bin/python scripts/make_sleep_audio.py --list-voices   # pick a voice id
   .venv/bin/python scripts/make_sleep_audio.py                 # build all three files
-  .venv/bin/python scripts/make_sleep_audio.py --only full     # rebuild one part (1, 2, morning or full)
+  .venv/bin/python scripts/make_sleep_audio.py --only full     # rebuild one part
+                                       # (1, 2, morning, full, temple, jungle, sea, water)
   .venv/bin/python scripts/make_sleep_audio.py --list-prayers  # prayers in audio/Prayers
   .venv/bin/python scripts/make_sleep_audio.py --only full --prayer "asma ol hosna.mp3"
                                        # full meditation with that prayer under Ham-Sah (max 12 min)
@@ -69,25 +71,28 @@ PART_1 = [
     say("یک نفس آرام بکشید… و رهایش کنید."), pause(5),
     say("امشب با خواب نمی‌جنگیم، و کورکورانه هم در آن فرو نمی‌رویم."), pause(1.5),
     say("سوار بر خواب می‌شویم؛ درون بیدار، در حالی که بدن استراحت می‌کند."), pause(5),
-    say("حالا توجهتان را به پاهایتان ببرید."), pause(2),
-    say("انگشتان پا را حس کنید… کف پاها… پاشنه‌ها."), pause(2),
+    # Body scan: each part is its own phrase with time to rest on it.
+    say("حالا توجهتان را به پاهایتان ببرید."), pause(3),
+    say("انگشتان پا را حس کنید…"), pause(3), say("کف پاها…"), pause(3), say("پاشنه‌ها."), pause(3),
     say("بگذارید سنگین شوند… نرم… کاملاً آرام."), pause(10),
-    say("مچ پاها… ساق‌ها… زانوها."), pause(2),
-    say("بگذارید همهٔ تنش از آن‌ها بیرون برود."), pause(10),
-    say("ران‌ها… لگن… بگذارید در تخت فرو بروند."), pause(10),
-    say("شکم. بگذارید نرم باشد. نفس خودش، آرام، آن را بالا و پایین می‌برد."), pause(8),
-    say("سینه… پشت… تک‌تک عضله‌های کنار ستون فقرات، رها."), pause(10),
-    say("دست‌ها… انگشتان… ساعدها… بازوها… شانه‌ها."), pause(2),
+    say("مچ پاها…"), pause(3), say("ساق‌ها…"), pause(3), say("زانوها."), pause(3),
+    say("بگذارید همهٔ گرفتگی‌ها از آن‌ها بیرون برود."), pause(10),
+    say("ران‌ها…"), pause(3), say("لگن…"), pause(3), say("بگذارید در تخت فرو بروند."), pause(10),
+    say("شکم."), pause(2), say("بگذارید نرم باشد."), pause(1.5),
+    say("نفس…"), pause(0.5), say("خودش، آرام، آن را بالا و پایین می‌برد."), pause(8),
+    say("سینه…"), pause(3), say("پشت…"), pause(3), say("تک‌تک عضله‌های کنار ستون فقرات، رها."), pause(10),
+    say("دست‌ها…"), pause(3), say("انگشتان…"), pause(3), say("ساعدها…"), pause(3),
+    say("بازوها…"), pause(3), say("شانه‌ها."), pause(3),
     say("بگذارید شانه‌ها پایین بیفتند. سنگین… شل…"), pause(10),
-    say("گردن… فک. فک را شل کنید، دندان‌ها کمی از هم فاصله بگیرند."), pause(6),
-    say("صورت… گونه‌ها… چشم‌ها، آسوده پشت پلک‌های بسته…"), pause(2),
+    say("گردن…"), pause(3), say("فک."), pause(2), say("فک را شل کنید، دندان‌ها کمی از هم فاصله بگیرند."), pause(6),
+    say("صورت…"), pause(3), say("گونه‌ها…"), pause(3), say("چشم‌ها، آسوده پشت پلک‌های بسته…"), pause(3),
     say("پیشانی، صاف و گشاده."), pause(8),
     say("حالا تمام بدنتان آرام است، از نوک پا تا بالای سر."), pause(2),
     say("سنگین، گرم و ساکن."), pause(15),
     say("حالا از ته دل، با عشق، همان‌طور که فرزند با مادرش حرف می‌زند،"), pause(1),
-    say("رو به مادر الهی‌مان، کندالینی، می‌کنیم."), pause(2),
+    say("رو به مادرِ الهی‌مان می‌کنیم."), pause(2),
     say("در دل، همراه من تکرار کنید."), pause(4),
-    say("مادر الهی…"), pause(4),
+    say("مادرِ الهی…"), pause(4),
     say("مادرم، با تمام وجودم از تو می‌خواهم…"), pause(5),
     say("امشب مرا آگاهانه از بدنم بیرون ببر."), pause(5),
     say("به من بیاموز، راهنمایی‌ام کن، آنچه را باید بدانم به من نشان بده."), pause(5),
@@ -102,7 +107,7 @@ def ham_sah_part(cycles: int = 60, closing: bool = True):
         pause(2),
         say("حالا با مانترای هام‌ساه نفس می‌کشیم."), pause(3),
         say("آرام و عمیق از راه بینی نفس را به درون می‌کشیم،"), pause(1),
-        say("و در درون، بی‌صدا، می‌گوییم: هاااممم."), pause(2),
+        say("و در درون، بی‌صدا، می‌گوییم:"), pause(0.5), whisper("هاااممم."), pause(2),
         say("هم‌زمان با دم، تصور می‌کنیم که انرژی آفریننده از ستون فقرات بالا می‌رود و به مغز می‌رسد."), pause(3),
         say("بعد کوتاه و سریع از راه دهان، با یک آه نرم، بیرون می‌دهیم:"), pause(0.5), sah(1.0), pause(4),
         say("دم بلند است. بازدم کوتاه است."), pause(1.5),
@@ -156,7 +161,7 @@ EXIT_1 = [
     whisper("انگشت دستتان را بکشید.", 0.4), pause(3),
     whisper("اگر انگشت کش آمد… شما بیرون از بدن هستید.", 0.4), pause(4),
     whisper("یک جهش کوچک کنید، با نیت پرواز.", 0.4), pause(3),
-    whisper("اگر شناور شدید… در کالبد آسترال هستید. آرام بیرون بروید و از مادر الهی بخواهید راهنمایی‌تان کند.", 0.4), pause(5),
+    whisper("اگر شناور شدید… در کالبد آسترال هستید. آرام بیرون بروید و از مادرِ الهی بخواهید راهنمایی‌تان کند.", 0.4), pause(5),
     whisper("اگر هنوز در بدن هستید، اشکالی ندارد. دوباره دراز بکشید، آرام بمانید… و بگذارید خواب بیاید.", 0.4), pause(300),
 ]
 
@@ -208,7 +213,79 @@ MORNING = [
     say("روزی آگاهانه داشته باشید."), pause(3),
 ]
 
-SAH_TEXT = "[exhales softly] ساه"
+# Guided imagination, each a stand-alone resource for mixes, over its own
+# ElevenLabs ambience. Slow, with long rests, and softer towards the end.
+TEMPLE = [
+    pause(3),
+    say("حالا در خیال، خودتان را در دامنهٔ کوهی آرام ببینید."), pause(4),
+    say("هوا پاک و خنک است. آسمان، صاف و روشن."), pause(6),
+    say("راهی سنگی، آرام به بالا می‌رود."), pause(2),
+    say("قدم‌به‌قدم بالا می‌روید… بی‌عجله… با هر قدم سبک‌تر."), pause(10),
+    say("در دوردست، معبدی سپید و نورانی پیدا می‌شود، در میان سکوت کوه."), pause(8),
+    say("صدای نرم کاسه‌های تبتی و زنگ‌ها را از دور می‌شنوید."), pause(10),
+    say("به درِ معبد می‌رسید."), pause(2),
+    say("پیش از ورود، می‌ایستید… و با فروتنی سر خم می‌کنید."), pause(8),
+    say("در، آرام باز می‌شود."), pause(2),
+    say("درون، نوری نرم و طلایی همه‌جا را پر کرده است."), pause(6),
+    say("بوی خوش عود در هوا پیچیده. سنگ کف معبد زیر پاهایتان خنک و صاف است."), pause(10),
+    say("در میانهٔ معبد، شعله‌ای آرام می‌سوزد. کنارش می‌نشینید."), pause(10),
+    say("سکوت این‌جا زنده است… پر از حضور.", 0.8), pause(12),
+    say("قلبتان را به این حضور بسپارید. چیزی نخواهید. فقط باشید.", 0.8), pause(20),
+    whisper("اگر استادی یا راهنمایی نزدیک شد، با احترام سلام کنید… و گوش بسپارید.", 0.7), pause(20),
+    whisper("در دل، از مادرِ الهی بخواهید که شما را در این معبد بپذیرد و به شما بیاموزد.", 0.7), pause(30),
+    whisper("بمانید… در همین نور… در همین سکوت.", 0.6), pause(45),
+    whisper("این معبد همیشه در درون شماست. هر شب می‌توانید به آن بازگردید.", 0.55), pause(30),
+]
+
+JUNGLE = [
+    pause(3),
+    say("حالا تصور کنید در جنگلی سبز و انبوه قدم می‌زنید."), pause(6),
+    say("نور خورشید از لابه‌لای برگ‌ها می‌تابد و روی زمین لکه‌های طلایی می‌اندازد."), pause(8),
+    say("خاک نرم و نمناک زیر پاهایتان است. بوی برگ و باران در هوا پیچیده."), pause(10),
+    say("پرنده‌ها آرام آواز می‌خوانند. برگ‌ها با نسیم زمزمه می‌کنند."), pause(10),
+    say("با هر دم، هوای تازهٔ جنگل وارد سینه‌تان می‌شود…"), pause(4),
+    say("و با هر بازدم، خستگی بیرون می‌رود."), pause(10),
+    say("درختان کهن، بلند و استوار، گرداگرد شما ایستاده‌اند. حضورشان آرام است و نگهبان."), pause(10),
+    say("دستتان را روی تنهٔ درختی بگذارید."), pause(3),
+    say("پوستهٔ زبرش را حس کنید… و زندگی‌ای که آرام درونش جریان دارد."), pause(12),
+    say("کمی آن‌طرف‌تر، صدای جویباری می‌آید. به سمتش می‌روید.", 0.8), pause(10),
+    say("آب زلال از روی سنگ‌ها می‌گذرد. کنارش می‌نشینید.", 0.8), pause(10),
+    whisper("دستتان را در آب خنک فرو ببرید… و حس کنید که سبک می‌شوید.", 0.7), pause(20),
+    whisper("این‌جا هیچ عجله‌ای نیست. جنگل شما را در آغوش گرفته است.", 0.65), pause(30),
+    whisper("بمانید… و بگذارید صدای جنگل شما را با خود ببرد.", 0.6), pause(60),
+]
+
+SEA = [
+    pause(3),
+    say("حالا تصور کنید در ساحلی آرام هستید، هنگام غروب."), pause(6),
+    say("شنِ نرم و گرم زیر پاهایتان است."), pause(6),
+    say("دریا آرام است. موج‌ها نرم می‌آیند… و نرم بازمی‌گردند."), pause(10),
+    say("با موج‌ها نفس بکشید."), pause(3),
+    say("موج می‌آید… دم."), pause(5), say("موج برمی‌گردد… بازدم."), pause(6),
+    say("موج می‌آید… دم."), pause(5), say("موج برمی‌گردد… بازدم."), pause(10),
+    say("نسیم خنک و نمکین دریا صورتتان را نوازش می‌کند."), pause(8),
+    say("آسمان به رنگ طلایی و صورتی درآمده است."), pause(10),
+    say("آرام به سمت آب می‌روید. آب خنک به پاهایتان می‌رسد.", 0.85), pause(10),
+    say("در آب دراز می‌کشید. دریا شما را نگه می‌دارد… سبک… شناور…", 0.8), pause(15),
+    whisper("موج‌ها شما را آرام بالا و پایین می‌برند… مثل گهواره.", 0.7), pause(20),
+    whisper("هر موج، کمی از سنگینی بدن را با خود می‌برد.", 0.65), pause(25),
+    whisper("حالا تمام وجودتان سبک است، مثل پَری روی آب.", 0.6), pause(30),
+    whisper("بمانید… شناور… در آرامش دریا.", 0.55), pause(60),
+]
+
+SAH_TEXT = "[whispers] ساه"
+
+# ElevenLabs sound effects (30 s seamless loops), looped under the voice.
+WATER_SFX = "Gentle flowing stream over smooth stones with soft distant birdsong in a calm forest, peaceful, steady"
+TEMPLE_SFX = ("Calm temple ambience: warm continuous singing bowl drones with gentle distant bells, "
+              "soft and steady, no voices, no rhythm")
+JUNGLE_SFX = ("Peaceful lush forest ambience: gentle birdsong, soft rustling leaves in a breeze, "
+              "a small distant stream, calm, no loud animals")
+SEA_SFX = "Gentle calm ocean waves slowly rolling onto a sandy beach at dusk, soft and relaxing, no seagulls"
+
+
+def ambience(sfx: str, lufs: float = -36) -> dict:
+    return {"sfx": sfx, "start": 0, "length": None, "loop": True, "lufs": lufs, "fade_in": 8, "fade_out": 30}
 
 # Background tracks mixed under the voice.
 # start: 0 or the name of a mark(); length: seconds, or None to run to the end.
@@ -227,6 +304,12 @@ PRAYER_MAX_SECONDS = 720
 DEFAULT_PRAYER = "Lord's Prayer (Abwoon D'bashmaya).mp3"
 
 
+def water_bed(prayer_seconds: float) -> dict:
+    """Water and nature under the rest of Ham-Sah once the prayer has finished."""
+    return {"sfx": WATER_SFX, "start": "relaxed", "offset": max(0.0, prayer_seconds - 5), "end": "after_ham_sah", "length": None,
+            "loop": True, "lufs": -38, "fade_in": 10, "fade_out": 20}
+
+
 def prayer_bed(filename: str) -> dict:
     return {"path": os.path.join(PRAYERS_DIR, filename), "start": "relaxed", "length": PRAYER_MAX_SECONDS,
             "loop": False, "lufs": -34, "fade_in": 5, "fade_out": 30}
@@ -242,7 +325,11 @@ PARTS = {
     "2": ("Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
     "morning": ("Morning Retrospection.mp3", "Morning Retrospection", lambda: MORNING, False, []),
     "full": ("Full Astral Meditation.mp3", "Full Astral Meditation", full_meditation, False, [CRICKETS, FA_RA_ON]),
-    # The prayer bed is added in main() from --prayer.
+    "temple": ("Imagination - Spiritual Temple.mp3", "Imagination - Spiritual Temple", lambda: TEMPLE, True,
+               [ambience(TEMPLE_SFX)]),
+    "jungle": ("Imagination - Jungle.mp3", "Imagination - Jungle", lambda: JUNGLE, True, [ambience(JUNGLE_SFX)]),
+    "sea": ("Imagination - Calm Sea.mp3", "Imagination - Calm Sea", lambda: SEA, True, [ambience(SEA_SFX)]),
+    # The prayer and water beds are added in main() from --prayer.
 }
 
 
@@ -272,6 +359,27 @@ def synthesize(client: httpx.Client, text: str) -> str:
     with open(path, "wb") as file:
         file.write(response.content)
     print(f"  generated: {text[:50]}")
+    return path
+
+
+def sound_effect(client: httpx.Client, prompt: str, seconds: float = 30) -> str:
+    """Return the path of a cached seamless-loop sound effect, calling ElevenLabs if needed."""
+    model = "eleven_text_to_sound_v2"
+    key = hashlib.sha256(json.dumps(["sfx", model, prompt, seconds]).encode()).hexdigest()[:20]
+    path = os.path.join(CACHE_DIR, f"sfx-{key}.mp3")
+    if os.path.isfile(path):
+        return path
+    response = client.post(
+        f"{API}/sound-generation",
+        params={"output_format": "mp3_44100_128"},
+        json={"text": prompt, "duration_seconds": seconds, "prompt_influence": 0.4, "loop": True, "model_id": model},
+        timeout=180,
+    )
+    if response.status_code != 200:
+        raise SystemExit(f"ElevenLabs sound error {response.status_code}: {response.text[:400]}")
+    with open(path, "wb") as file:
+        file.write(response.content)
+    print(f"  generated sound: {prompt[:50]}")
     return path
 
 
@@ -373,18 +481,25 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
         encode = [*mp3, output_path]
         if beds:
             inputs, chains, labels = [], [], ["[0:a]"]
-            for index, bed in enumerate(beds, start=1):
+            index = 0
+            for bed in beds:
+                bed_path = sound_effect(client, bed["sfx"]) if "sfx" in bed else bed["path"]
                 start = marks[bed["start"]] if isinstance(bed["start"], str) else float(bed["start"])
-                length = min(bed["length"] or duration - start, duration - start)
+                start += bed.get("offset", 0)
+                stop = marks[bed["end"]] if bed.get("end") else duration
+                length = min(bed["length"] or stop - start, stop - start)
+                if length < 10:
+                    continue  # e.g. the prayer outlasts Ham-Sah, so no water is needed
+                index += 1
                 fade_out = bed["fade_out"]
                 if bed["loop"]:
-                    inputs += ["-stream_loop", "-1", "-i", bed["path"]]
+                    inputs += ["-stream_loop", "-1", "-i", bed_path]
                 else:
-                    inputs += ["-i", bed["path"]]
-                    own = file_duration(bed["path"])
+                    inputs += ["-i", bed_path]
+                    own = file_duration(bed_path)
                     if own <= length:
                         length, fade_out = own, min(3, own / 2)  # plays whole: only a short tail fade
-                gain = bed["lufs"] - file_loudness(bed["path"]) if "lufs" in bed else bed["gain_db"]
+                gain = bed["lufs"] - file_loudness(bed_path) if "lufs" in bed else bed["gain_db"]
                 chains.append(
                     f"[{index}:a]aformat=channel_layouts=mono,aresample={RATE},atrim=duration={length:.3f},"
                     f"asetpts=PTS-STARTPTS,volume={gain:.2f}dB,afade=t=in:d={bed['fade_in']},"
@@ -429,6 +544,23 @@ def update_manifest(name: str, title: str, duration: float) -> None:
         file.write("\n")
 
 
+def make_ambience_file(client: httpx.Client, sfx: str, filename: str, title: str,
+                       seconds: float = 600, lufs: float = -30) -> None:
+    """A 10-minute background for the Mini App, looped from one ElevenLabs sound effect."""
+    source = sound_effect(client, sfx)
+    path = os.path.join(AUDIO_DIR, filename)
+    gain = lufs - file_loudness(source)
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", source,
+         "-af", f"atrim=duration={seconds},volume={gain:.2f}dB,alimiter=limit=0.5:attack=0.5:release=80:level=false,"
+                f"afade=t=in:d=5,afade=t=out:st={seconds - 10}:d=10",
+         "-ar", str(RATE), "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "128k", path],
+        check=True,
+    )
+    update_manifest(filename, title, seconds)
+    print(f"Saved {path}")
+
+
 def list_voices(client: httpx.Client) -> None:
     response = client.get(f"{API}/voices", timeout=60)
     response.raise_for_status()
@@ -440,7 +572,7 @@ def list_voices(client: httpx.Client) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--list-voices", action="store_true")
-    parser.add_argument("--only", choices=list(PARTS))
+    parser.add_argument("--only", choices=[*PARTS, "water"])
     parser.add_argument("--prayer", default=DEFAULT_PRAYER,
                         help="file in audio/Prayers to play under Ham-Sah in the full meditation")
     parser.add_argument("--list-prayers", action="store_true")
@@ -465,13 +597,18 @@ def main() -> None:
     os.makedirs(CACHE_DIR, exist_ok=True)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     add_prayers_to_manifest()
+    if not args.only or args.only == "water":
+        make_ambience_file(client, WATER_SFX, "Water and Nature.mp3", "Water and Nature")
+        if args.only:
+            return
     for key, (filename, title, steps, in_manifest, beds) in PARTS.items():
         if args.only and args.only != key:
             continue
         print(f"Building {filename} ...")
         output_path = os.path.join(AUDIO_DIR if in_manifest else OUTPUT_DIR, filename)
         if key == "full":
-            beds = beds + [prayer_bed(args.prayer)]
+            prayer_seconds = min(file_duration(os.path.join(PRAYERS_DIR, args.prayer)), PRAYER_MAX_SECONDS)
+            beds = beds + [prayer_bed(args.prayer), water_bed(prayer_seconds)]
             print(f"  prayer: {args.prayer}")
         duration = build(client, steps(), output_path, beds, FULL_SECTIONS if key == "full" else None)
         if in_manifest:

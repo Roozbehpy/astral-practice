@@ -159,3 +159,46 @@ select {
   color: var(--green);
   text-align: center;
 }
+.portion-bg {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+.portion-bg > label {
+  color: var(--muted);
+  font-size: 13px;
+}
+button.secondary {
+  border: 1px solid var(--green);
+  background: transparent;
+  color: var(--green);
+  border-radius: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: 700 14px Georgia;
+}
+.add-portion {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.add-portion label {
+  margin-top: 6px;
+  color: var(--muted);
+  font: 700 12px Georgia;
+}
+.add-portion select {
+  margin-top: 0;
+}
+.add-portion button {
+  margin-top: 10px;
+}
+/* Done button pinned to the bottom of the screen while scrolling. */
+.create {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 10;
+  box-shadow: 0 -10px 24px 12px #0f120f;
+}

@@ -3,7 +3,7 @@
     {
       "name": "Astral 2 - Ham-Sah (short).mp3",
       "title": "Astral 2 - Ham-Sah (short)",
-      "duration": 562.163
+      "duration": 530.152
     },
     {
       "name": "Astral 3 - Deepening.mp3",
@@ -13,7 +13,7 @@
     {
       "name": "Astral 4 - Exit 1 (rise, pull finger).mp3",
       "title": "Astral 4 - Exit 1 (rise, pull finger)",
-      "duration": 358.345
+      "duration": 358.137
     },
     {
       "name": "Astral 5 - Exit 2.mp3",
@@ -39,6 +39,21 @@
       "name": "FA RA ON (subtle).mp3",
       "title": "FA RA ON (subtle)",
       "duration": 600.0
+    },
+    {
+      "name": "Imagination - Calm Sea.mp3",
+      "title": "Imagination - Calm Sea",
+      "duration": 292.677
+    },
+    {
+      "name": "Imagination - Jungle.mp3",
+      "title": "Imagination - Jungle",
+      "duration": 270.894
+    },
+    {
+      "name": "Imagination - Spiritual Temple.mp3",
+      "title": "Imagination - Spiritual Temple",
+      "duration": 315.66
     },
     {
       "name": "Klim Krishnaya (1).mp3",
@@ -68,17 +83,22 @@
     {
       "name": "Sleep 1 - Relaxation and Supplication.mp3",
       "title": "Sleep 1 - Relaxation and Supplication",
-      "duration": 314.234
+      "duration": 365.295
     },
     {
       "name": "Sleep 2 - Ham-Sah.mp3",
       "title": "Sleep 2 - Ham-Sah",
-      "duration": 768.284
+      "duration": 723.606
     },
     {
       "name": "soothe_a_crying_baby_Surah_An_Najm_تهدئة_طفل_يبكي_مع_سورة_النجم.mp3",
       "title": "Soothe a crying baby",
       "duration": 485.333
+    },
+    {
+      "name": "Water and Nature.mp3",
+      "title": "Water and Nature",
+      "duration": 600
     }
   ],
   "maxTracks": 8
