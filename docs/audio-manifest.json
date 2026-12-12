@@ -1,6 +1,31 @@
 {
   "tracks": [
     {
+      "name": "Astral 2 - Ham-Sah (short).mp3",
+      "title": "Astral 2 - Ham-Sah (short)",
+      "duration": 562.163
+    },
+    {
+      "name": "Astral 3 - Deepening.mp3",
+      "title": "Astral 3 - Deepening",
+      "duration": 176.507
+    },
+    {
+      "name": "Astral 4 - Exit 1 (rise, pull finger).mp3",
+      "title": "Astral 4 - Exit 1 (rise, pull finger)",
+      "duration": 358.345
+    },
+    {
+      "name": "Astral 5 - Exit 2.mp3",
+      "title": "Astral 5 - Exit 2",
+      "duration": 375.859
+    },
+    {
+      "name": "Astral 6 - Exit 3.mp3",
+      "title": "Astral 6 - Exit 3",
+      "duration": 243.542
+    },
+    {
       "name": "Crickets.mp3",
       "title": "Crickets",
       "duration": 1231.427
@@ -16,11 +41,6 @@
       "duration": 600.0
     },
     {
-      "name": "Full Astral Meditation.mp3",
-      "title": "Full Astral Meditation",
-      "duration": 2030.65
-    },
-    {
       "name": "Klim Krishnaya (1).mp3",
       "title": "Klim Krishnaya (1)",
       "duration": 197.568
@@ -29,6 +49,21 @@
       "name": "MANTRAMS_PARA_SALIDAS_AL_ASTRAL.mp3",
       "title": "MANTRAMS PARA SALIDAS AL ASTRAL",
       "duration": 153.786
+    },
+    {
+      "name": "Prayers/asma ol hosna.mp3",
+      "title": "Prayer - asma ol hosna",
+      "duration": 204.385
+    },
+    {
+      "name": "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3",
+      "title": "Prayer - Lord's Prayer (Abwoon D'bashmaya)",
+      "duration": 282.719
+    },
+    {
+      "name": "Prayers/دعای نور-ابوذر الحلواجی.mp3",
+      "title": "Prayer - دعای نور-ابوذر الحلواجی",
+      "duration": 106.02
     },
     {
       "name": "Sleep 1 - Relaxation and Supplication.mp3",

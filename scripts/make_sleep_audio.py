@@ -32,6 +32,8 @@ from dotenv import load_dotenv
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUDIO_DIR = os.path.join(BASE_DIR, "audio")
 CACHE_DIR = os.path.join(AUDIO_DIR, ".tts-cache")
+# Finished, stand-alone versions (not offered for mixing) go here.
+OUTPUT_DIR = os.path.join(BASE_DIR, "output")
 MANIFEST = os.path.join(BASE_DIR, "docs", "audio-manifest.json")
 RATE = 44100
 API = "https://api.elevenlabs.io/v1"
@@ -171,7 +173,21 @@ EXIT_3 = [
 
 def full_meditation():
     return (PART_1 + [mark("relaxed")] + ham_sah_part(cycles=40, closing=False)
-            + [mark("after_ham_sah")] + DEEPEN + EXIT_1 + EXIT_2 + EXIT_3)
+            + [mark("after_ham_sah")] + DEEPEN
+            + [mark("exit_1")] + EXIT_1 + [mark("exit_2")] + EXIT_2 + [mark("exit_3")] + EXIT_3)
+
+
+# Each section of the full meditation is also saved on its own (voice only),
+# cut from the same finished voice track so it keeps the same levels, and
+# offered for mixing in the Mini App. Part 1 is the same as Sleep 1.
+# (start mark, end mark or None for the end, filename, title)
+FULL_SECTIONS = [
+    ("relaxed", "after_ham_sah", "Astral 2 - Ham-Sah (short).mp3", "Astral 2 - Ham-Sah (short)"),
+    ("after_ham_sah", "exit_1", "Astral 3 - Deepening.mp3", "Astral 3 - Deepening"),
+    ("exit_1", "exit_2", "Astral 4 - Exit 1 (rise, pull finger).mp3", "Astral 4 - Exit 1 (rise, pull finger)"),
+    ("exit_2", "exit_3", "Astral 5 - Exit 2.mp3", "Astral 5 - Exit 2"),
+    ("exit_3", None, "Astral 6 - Exit 3.mp3", "Astral 6 - Exit 3"),
+]
 
 
 MORNING = [
@@ -220,11 +236,12 @@ def list_prayers() -> list:
     return sorted(f for f in os.listdir(PRAYERS_DIR) if f.lower().endswith((".mp3", ".m4a", ".wav", ".ogg")))
 
 # key: (filename, title, steps, add to Mini App manifest, background tracks)
+# Files in the manifest are saved in audio/ for mixing; the rest in output/.
 PARTS = {
     "1": ("Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: PART_1, True, []),
     "2": ("Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
     "morning": ("Morning Retrospection.mp3", "Morning Retrospection", lambda: MORNING, False, []),
-    "full": ("Full Astral Meditation.mp3", "Full Astral Meditation", full_meditation, True, [CRICKETS, FA_RA_ON]),
+    "full": ("Full Astral Meditation.mp3", "Full Astral Meditation", full_meditation, False, [CRICKETS, FA_RA_ON]),
     # The prayer bed is added in main() from --prayer.
 }
 
@@ -298,7 +315,8 @@ def file_loudness(path: str) -> float:
     return float(json.loads(stderr[stderr.rindex("{"):stderr.rindex("}") + 1])["input_i"])
 
 
-def build(client: httpx.Client, steps: list, output_path: str, beds: list | None = None) -> float:
+def build(client: httpx.Client, steps: list, output_path: str, beds: list | None = None,
+          sections: list | None = None) -> float:
     sah_clip = trim_silence(decode(synthesize(client, SAH_TEXT)))
     out = array.array("h")
     marks = {}
@@ -340,7 +358,19 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
             check=True,
         )
 
-        encode = ["-ar", str(RATE), "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "128k", output_path]
+        mp3 = ["-ar", str(RATE), "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "128k"]
+        for start_mark, end_mark, filename, title in sections or []:
+            start = marks[start_mark]
+            end = marks[end_mark] if end_mark else duration
+            path = os.path.join(AUDIO_DIR, filename)
+            subprocess.run(
+                ["ffmpeg", "-v", "error", "-y", "-i", voice_path,
+                 "-af", f"atrim={start:.3f}:{end:.3f},asetpts=PTS-STARTPTS", *mp3, path],
+                check=True,
+            )
+            update_manifest(filename, title, end - start)
+            print(f"  section {filename} ({(end - start) / 60:.1f} min)")
+        encode = [*mp3, output_path]
         if beds:
             inputs, chains, labels = [], [], ["[0:a]"]
             for index, bed in enumerate(beds, start=1):
@@ -377,10 +407,21 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
     return duration
 
 
+# Finished versions that are no longer offered for mixing.
+REMOVED_FROM_MANIFEST = ("Full Astral Meditation.mp3", "Morning Retrospection.mp3")
+
+
+def add_prayers_to_manifest() -> None:
+    """Offer every prayer in audio/Prayers for mixing (named relative to audio/)."""
+    for filename in list_prayers():
+        title = "Prayer - " + os.path.splitext(filename)[0]
+        update_manifest(f"Prayers/{filename}", title, file_duration(os.path.join(PRAYERS_DIR, filename)))
+
+
 def update_manifest(name: str, title: str, duration: float) -> None:
     with open(MANIFEST, encoding="utf-8") as file:
         manifest = json.load(file)
-    tracks = [t for t in manifest["tracks"] if t["name"] != name]
+    tracks = [t for t in manifest["tracks"] if t["name"] not in (name, *REMOVED_FROM_MANIFEST)]
     tracks.append({"name": name, "title": title, "duration": round(duration, 3)})
     manifest["tracks"] = sorted(tracks, key=lambda t: t["name"].lower())
     with open(MANIFEST, "w", encoding="utf-8") as file:
@@ -422,15 +463,17 @@ def main() -> None:
         sys.exit("ELEVENLABS_VOICE_ID is missing: run with --list-voices and add one to .env")
 
     os.makedirs(CACHE_DIR, exist_ok=True)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    add_prayers_to_manifest()
     for key, (filename, title, steps, in_manifest, beds) in PARTS.items():
         if args.only and args.only != key:
             continue
         print(f"Building {filename} ...")
-        output_path = os.path.join(AUDIO_DIR, filename)
+        output_path = os.path.join(AUDIO_DIR if in_manifest else OUTPUT_DIR, filename)
         if key == "full":
             beds = beds + [prayer_bed(args.prayer)]
             print(f"  prayer: {args.prayer}")
-        duration = build(client, steps(), output_path, beds)
+        duration = build(client, steps(), output_path, beds, FULL_SECTIONS if key == "full" else None)
         if in_manifest:
             update_manifest(filename, title, duration)
         print(f"  saved {output_path} ({duration / 60:.1f} min)")

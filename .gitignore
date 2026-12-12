@@ -8,6 +8,6 @@ audio/.previews/
 audio/.tts-cache/
 
 # Generated mixes
-audio/custom-practice.mp3
-audio/fa-ra-on-with-crickets.mp3
-audio/astral-practice.mp3
+output/custom-practice.mp3
+output/fa-ra-on-with-crickets.mp3
+output/astral-practice.mp3

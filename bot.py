@@ -40,6 +40,16 @@ MAX_ESTIMATED_MINUTES = 90
 END_FADE_SECONDS = 180
 
 
+def audio_path(audio_dir: str, name: str) -> str:
+    """Path of a track named relative to audio/ (e.g. "Prayers/x.mp3"); never outside it."""
+    root = os.path.realpath(audio_dir)
+    path = os.path.realpath(os.path.join(root, str(name)))
+    hidden = any(part.startswith(".") for part in os.path.relpath(path, root).split(os.sep))
+    if os.path.commonpath([root, path]) != root or hidden:
+        raise FileNotFoundError(f"Missing track: {name}")
+    return path
+
+
 def audio_files(base_dir: str) -> list[str]:
     audio_dir = os.path.join(base_dir, "audio")
     if not os.path.isdir(audio_dir):
@@ -405,8 +415,8 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
     source_paths = []
 
     for track in tracks:
-        name = os.path.basename(str(track.get("name", "")))
-        source_path = os.path.join(audio_dir, name)
+        name = str(track.get("name", ""))
+        source_path = audio_path(audio_dir, name)
         if not os.path.isfile(source_path):
             raise FileNotFoundError(f"Missing track: {name}")
 
@@ -443,8 +453,8 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
     background = None
     requested = payload.get("background") or {}
     if requested.get("name"):
-        name = os.path.basename(str(requested["name"]))
-        path = os.path.join(audio_dir, name)
+        name = str(requested["name"])
+        path = audio_path(audio_dir, name)
         if not os.path.isfile(path):
             raise FileNotFoundError(f"Missing background track: {name}")
         loop = bool(requested.get("loop", True))
