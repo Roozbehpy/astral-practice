@@ -136,6 +136,24 @@ select {
 .create:disabled {
   opacity: 0.6;
 }
+.hint {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font: 700 12px Georgia;
+}
+.check input {
+  accent-color: var(--amber);
+}
+[hidden] {
+  display: none !important;
+}
 #status {
   min-height: 20px;
   color: var(--green);

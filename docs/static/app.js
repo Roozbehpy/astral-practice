@@ -14,6 +14,28 @@ async function loadTracks() {
   const d = await r.json();
   tracks = d.tracks;
   renderLibrary();
+  renderBackgroundOptions();
+}
+function renderBackgroundOptions() {
+  const select = document.querySelector("#bgTrack");
+  select.innerHTML =
+    `<option value="">None</option>` +
+    tracks.map((t) => `<option value="${t.name}">${t.title}</option>`).join("");
+}
+document.querySelector("#bgTrack").addEventListener("change", (e) => {
+  document.querySelector("#bgOptions").hidden = !e.target.value;
+});
+document.querySelector("#bgVolume").addEventListener("input", (e) => {
+  document.querySelector("#bgVolumeLabel").textContent = `${e.target.value}%`;
+});
+function backgroundSelection() {
+  const name = document.querySelector("#bgTrack").value;
+  if (!name) return null;
+  return {
+    name,
+    volume: Number(document.querySelector("#bgVolume").value),
+    loop: document.querySelector("#bgLoop").checked,
+  };
 }
 function renderLibrary() {
   document.querySelector("#library").innerHTML = tracks
@@ -95,6 +117,7 @@ function returnSelections() {
       volume,
     })),
     fadeSeconds: Number(document.querySelector("#fade").value),
+    background: backgroundSelection(),
   };
   if (tg) {
     document.querySelector("#status").textContent =

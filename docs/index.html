@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Astral Practice Creator</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="./static/app.css" />
+    <link rel="stylesheet" href="./static/app.css?v=20261212a" />
   </head>
   <body>
     <main>
@@ -25,6 +25,20 @@
         <div id="timeline" class="timeline"></div>
       </section>
       <section>
+        <h2>Background layer</h2>
+        <p class="hint">Plays under the whole timeline, e.g. Crickets under FA RA ON.</p>
+        <select id="bgTrack">
+          <option value="">None</option>
+        </select>
+        <div id="bgOptions" class="controls" hidden>
+          <div class="control">
+            <label for="bgVolume">Volume <span id="bgVolumeLabel">40%</span></label>
+            <input id="bgVolume" type="range" min="0" max="200" step="5" value="40" />
+          </div>
+          <label class="check"><input id="bgLoop" type="checkbox" checked /> Loop for the whole mix</label>
+        </div>
+      </section>
+      <section>
         <label for="fade">Track overlap / backfade</label>
         <select id="fade">
           <option value="0">None</option>
@@ -37,6 +51,6 @@
       </button>
       <p id="status" role="status"></p>
     </main>
-    <script src="./static/app.js?v=20261211b"></script>
+    <script src="./static/app.js?v=20261212a"></script>
   </body>
 </html>

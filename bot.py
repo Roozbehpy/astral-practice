@@ -431,9 +431,38 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
     # woken by an abrupt stop: up to END_FADE_SECONDS, at most half the track.
     end_fade = min(END_FADE_SECONDS, normalized[-1]["duration"] / 2)
 
+    # Length of the sequence once crossfade overlaps are taken out.
+    overlaps = 0.0
+    if fade_seconds > 0:
+        for index in range(1, len(normalized)):
+            overlaps += min(fade_seconds, normalized[index - 1]["duration"], normalized[index]["duration"])
+    sequence_duration = total_duration - overlaps
+
+    # Optional background layer: one track played under the whole sequence
+    # (for example crickets under FA RA ON), looped or once, at its own volume.
+    background = None
+    requested = payload.get("background") or {}
+    if requested.get("name"):
+        name = os.path.basename(str(requested["name"]))
+        path = os.path.join(audio_dir, name)
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"Missing background track: {name}")
+        loop = bool(requested.get("loop", True))
+        length = sequence_duration if loop else min(await audio_duration(path), sequence_duration)
+        background = {
+            "name": name,
+            "path": path,
+            "volume": max(0.0, min(float(requested.get("volume", 40)), 200)) / 100,
+            "loop": loop,
+            "length": length,
+            # Fade the layer out only when it is cut off at the end of the mix.
+            "fade": min(END_FADE_SECONDS, length / 2) if length >= sequence_duration - 0.01 else 0.0,
+        }
+
     cache_key = hashlib.sha256(
         json.dumps(normalized, sort_keys=True).encode()
         + f"|fade={fade_seconds}|end_fade={end_fade:.3f}".encode()
+        + json.dumps({k: v for k, v in (background or {}).items() if k != "path"}, sort_keys=True).encode()
     ).hexdigest()[:16]
     output_path = os.path.join(cache_dir, f"mix-{cache_key}.mp3")
     if os.path.isfile(output_path):
@@ -456,17 +485,34 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
 
     if fade_seconds <= 0:
         concat_inputs = "".join(f"[a{index}]" for index in range(len(normalized)))
-        filters.append(f"{concat_inputs}concat=n={len(normalized)}:v=0:a=1[out]")
+        filters.append(f"{concat_inputs}concat=n={len(normalized)}:v=0:a=1[main]")
     elif len(normalized) == 1:
-        filters.append("[a0]anull[out]")
+        filters.append("[a0]anull[main]")
     else:
         current_label = "a0"
         for index in range(1, len(normalized)):
             overlap = min(fade_seconds, normalized[index - 1]["duration"], normalized[index]["duration"])
             next_label = f"a{index}"
-            output_label = "out" if index == len(normalized) - 1 else f"mix{index}"
+            output_label = "main" if index == len(normalized) - 1 else f"mix{index}"
             filters.append(f"[{current_label}][{next_label}]acrossfade=d={overlap:.3f}:c1=tri:c2=tri[{output_label}]")
             current_label = output_label
+
+    if background:
+        if background["loop"]:
+            command.extend(["-stream_loop", "-1"])
+        command.extend(["-i", background["path"]])
+        fade = ""
+        if background["fade"] > 0:
+            fade = f",afade=t=out:st={background['length'] - background['fade']:.3f}:d={background['fade']:.3f}:curve=qsin"
+        filters.append(
+            f"[{len(normalized)}:a]aformat=channel_layouts=mono,aresample=48000,"
+            f"atrim=duration={background['length']:.3f},asetpts=PTS-STARTPTS,"
+            f"volume={background['volume']:.3f}{fade}[bg]"
+        )
+        filters.append("[main]aformat=channel_layouts=mono,aresample=48000[fg]")
+        filters.append("[fg][bg]amix=inputs=2:duration=first:normalize=0[out]")
+    else:
+        filters.append("[main]anull[out]")
 
     command.extend([
         "-filter_complex", ";".join(filters),
@@ -506,8 +552,16 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         )
         fade_seconds = int(payload.get("fadeSeconds", 0))
         fade_label = "None" if fade_seconds == 0 else f"{fade_seconds // 60} min" if fade_seconds >= 60 else f"{fade_seconds} sec"
+        background = payload.get("background") or {}
+        background_line = ""
+        if background.get("name"):
+            background_title = os.path.splitext(os.path.basename(str(background["name"])))[0]
+            background_line = (
+                f"\nBackground: {background_title} ({int(float(background.get('volume', 40)))}%"
+                f"{', looped' if background.get('loop', True) else ''})"
+            )
         await update.effective_message.reply_text(
-            f"Selections ready: {track_count} track{'s' if track_count != 1 else ''}.\n\n{selection_lines}\n\nOverlap: {fade_label}",
+            f"Selections ready: {track_count} track{'s' if track_count != 1 else ''}.\n\n{selection_lines}\n\nOverlap: {fade_label}{background_line}",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("🎵 Create Audio", callback_data="create_mini_app_audio")
             ]]),
