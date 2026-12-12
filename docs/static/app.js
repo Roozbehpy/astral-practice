@@ -113,6 +113,7 @@ const FA_TITLES = {
   "MANTRAMS_PARA_SALIDAS_AL_ASTRAL (edited).mp3": "مانتراهای خروج به آسترال",
   "Mantra RUSTI (5 min).mp3": "مانترای روستی (۵ دقیقه)",
   "Mantra TAI RE RE RE (5 min).mp3": "مانترای تای ر ر ر (۵ دقیقه)",
+  "Mantra FA RA ON (5 min).mp3": "مانترای فا را اون (۵ دقیقه)",
   "soothe_a_crying_baby_Surah_An_Najm_تهدئة_طفل_يبكي_مع_سورة_النجم.mp3": "آرامش کودک (سورهٔ نجم)",
   "Water and Nature.mp3": "آب و طبیعت",
 };
