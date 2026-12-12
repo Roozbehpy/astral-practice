@@ -4,13 +4,14 @@ Builds three files in audio/ from the script in scripts/sleep-practice-script.md
   Sleep 1 - Relaxation and Supplication.mp3
   Sleep 2 - Ham-Sah.mp3
   Morning Retrospection.mp3
+  Full Astral Meditation.mp3   (relaxation, Ham-Sah, deepening, exit suggestions, over crickets)
 
 Needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in .env.
 
 Usage:
   .venv/bin/python scripts/make_sleep_audio.py --list-voices   # pick a voice id
   .venv/bin/python scripts/make_sleep_audio.py                 # build all three files
-  .venv/bin/python scripts/make_sleep_audio.py --only 2        # rebuild one part (1, 2 or morning)
+  .venv/bin/python scripts/make_sleep_audio.py --only full     # rebuild one part (1, 2, morning or full)
 
 Spoken phrases are cached in audio/.tts-cache, so re-running only pays for changed text.
 """
@@ -43,11 +44,14 @@ DELIVERY = os.environ.get("ELEVENLABS_DELIVERY_TAG", "[softly]").strip()
 # --- Script -----------------------------------------------------------------
 # ("say", text) speaks a phrase, ("pause", seconds) is silence,
 # ("whisper", text) speaks in a whisper, ("sah", volume) is one soft exhaled "Saah".
+# say/whisper take an optional volume (1.0 = normal) to make later phrases quieter.
+# ("mark", name) records the current time, so a background track can start there.
 
-def say(text): return ("say", text)
-def whisper(text): return ("whisper", text)
-def pause(seconds): return ("pause", seconds)
-def sah(volume=1.0): return ("sah", volume)
+def say(text, volume=1.0): return ("say", text, volume)
+def mark(name): return ("mark", name, 1.0)
+def whisper(text, volume=1.0): return ("whisper", text, volume)
+def pause(seconds): return ("pause", seconds, 1.0)
+def sah(volume=1.0): return ("sah", None, volume)
 
 
 PART_1 = [
@@ -88,7 +92,7 @@ PART_1 = [
 ]
 
 
-def ham_sah_part():
+def ham_sah_part(cycles: int = 60, closing: bool = True):
     steps = [
         pause(2),
         say("حالا با مانترای هام‌ساه نفس می‌کشیم."), pause(3),
@@ -111,20 +115,59 @@ def ham_sah_part():
         say("نگاهش کنید. درکش کنید. تحلیلش کنید… و فراموشش کنید."), pause(2),
         say("بعد به نفس برگردید."), pause(4),
     ]
-    # About 8 minutes of wordless breaths (8 s each), each "Saah" a little quieter,
+    # Wordless breaths (8 s each; 60 = about 8 minutes), each "Saah" a little quieter,
     # with one whispered reminder half way through.
-    cycles = 60
     for index in range(cycles):
         volume = 0.9 - 0.8 * index / (cycles - 1)  # 0.9 -> 0.1
         steps += [pause(6), sah(volume), pause(2)]
         if index == cycles // 2:
-            steps += [pause(2), whisper("خواب‌آلودگی دارد می‌آید. بگذارید بیاید. سوارش شوید… درون بیدار بمانید…"), pause(3)]
-    steps += [
-        pause(4),
-        whisper("حالا خودتان ادامه دهید… و بگذارید خواب شما را ببرد… بیدار."),
-        pause(10),
-    ]
+            steps += [pause(2), whisper("خواب‌آلودگی دارد می‌آید. بگذارید بیاید. سوارش شوید… درون بیدار بمانید…", 0.5), pause(3)]
+    if closing:
+        steps += [
+            pause(4),
+            whisper("حالا خودتان ادامه دهید… و بگذارید خواب شما را ببرد… بیدار.", 0.4),
+            pause(10),
+        ]
     return steps
+
+
+# Full meditation: after relaxation and Ham-Sah, deepen the drowsiness, then
+# suggest leaving the body three times, each softer, since peak drowsiness
+# comes at a different moment for each listener.
+DEEPEN = [
+    pause(4),
+    say("حالا نفس را رها کنید. بگذارید خودش بیاید و برود.", 0.55), pause(8),
+    say("بدنتان سنگین است… خیلی سنگین… انگار در تخت فرو رفته.", 0.55), pause(12),
+    say("خواب‌آلودگی آرام‌آرام بیشتر می‌شود. بگذارید بیاید.", 0.55), pause(10),
+    say("اما شما، درون، بیدار بمانید. سوار بر خواب شوید، نه اینکه خواب سوار شما شود.", 0.55), pause(12),
+    say("به صدای نرم جیرجیرک‌ها گوش کنید… همان صدای ظریف… بگذارید شما را با خود ببرد.", 0.55), pause(25),
+    whisper("به هیچ چیز فکر نکنید… فقط لحظهٔ میان بیداری و خواب را تماشا کنید.", 0.45), pause(30),
+    whisper("اگر فکری آمد… آرام رهایش کنید.", 0.45), pause(40),
+]
+
+EXIT_1 = [
+    whisper("حالا… در همین خواب‌آلودگی… بدون فکر کردن… آرام از تخت برخیزید.", 0.4), pause(3),
+    whisper("نرم، مثل یک سایه… بدن فیزیکی همان‌جا دراز کشیده می‌ماند.", 0.4), pause(4),
+    whisper("انگشت دستتان را بکشید.", 0.4), pause(3),
+    whisper("اگر انگشت کش آمد… شما بیرون از بدن هستید.", 0.4), pause(4),
+    whisper("یک جهش کوچک کنید، با نیت پرواز.", 0.4), pause(3),
+    whisper("اگر شناور شدید… در کالبد آسترال هستید. آرام بیرون بروید و از مادر الهی بخواهید راهنمایی‌تان کند.", 0.4), pause(5),
+    whisper("اگر هنوز در بدن هستید، اشکالی ندارد. دوباره دراز بکشید، آرام بمانید… و بگذارید خواب بیاید.", 0.4), pause(300),
+]
+
+EXIT_2 = [
+    whisper("باز هم… بدون فکر… آرام برخیزید.", 0.32), pause(3),
+    whisper("انگشتتان را بکشید… اگر کش آمد، بیرون هستید.", 0.32), pause(3),
+    whisper("یک جهش کوچک… و شناور شوید.", 0.32), pause(360),
+]
+
+EXIT_3 = [
+    whisper("برخیزید… انگشت را بکشید… پرواز کنید.", 0.25), pause(240),
+]
+
+
+def full_meditation():
+    return PART_1 + [mark("relaxed")] + ham_sah_part(cycles=40, closing=False) + DEEPEN + EXIT_1 + EXIT_2 + EXIT_3
 
 
 MORNING = [
@@ -147,10 +190,20 @@ MORNING = [
 
 SAH_TEXT = "[exhales softly] ساه"
 
+# Background tracks: looped, mixed under the voice at a fixed gain.
+# start: 0 or the name of a mark(); length: seconds, or None to run to the end.
+CRICKETS = {"path": os.path.join(AUDIO_DIR, "Crickets.mp3"), "start": 0, "length": None,
+            "gain_db": -16, "fade_in": 20, "fade_out": 180}
+# FA RA ON is much louder than the crickets (-12 vs -24 LUFS), hence the lower gain.
+FA_RA_ON = {"path": os.path.join(AUDIO_DIR, "FA RA ON (2).mp3"), "start": "relaxed", "length": 600,
+            "gain_db": -30, "fade_in": 30, "fade_out": 60}
+
+# key: (filename, title, steps, add to Mini App manifest, background tracks)
 PARTS = {
-    "1": ("Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: PART_1, True),
-    "2": ("Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True),
-    "morning": ("Morning Retrospection.mp3", "Morning Retrospection", lambda: MORNING, False),
+    "1": ("Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: PART_1, True, []),
+    "2": ("Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
+    "morning": ("Morning Retrospection.mp3", "Morning Retrospection", lambda: MORNING, False, []),
+    "full": ("Full Astral Meditation.mp3", "Full Astral Meditation", full_meditation, True, [CRICKETS, FA_RA_ON]),
 }
 
 
@@ -208,32 +261,75 @@ def scaled(samples: array.array, volume: float) -> array.array:
     return array.array("h", (int(s * volume) for s in samples))
 
 
-def build(client: httpx.Client, steps: list, output_path: str) -> float:
+def build(client: httpx.Client, steps: list, output_path: str, beds: list | None = None) -> float:
     sah_clip = trim_silence(decode(synthesize(client, SAH_TEXT)))
     out = array.array("h")
-    for kind, value in steps:
-        if kind == "pause":
+    marks = {}
+    for kind, value, volume in steps:
+        if kind == "mark":
+            marks[value] = len(out) / RATE
+        elif kind == "pause":
             out.extend(array.array("h", bytes(2 * int(RATE * value))))
         elif kind == "sah":
-            out.extend(scaled(sah_clip, value))
+            out.extend(scaled(sah_clip, volume))
         else:
             tag = "[whispers]" if kind == "whisper" else DELIVERY
-            out.extend(trim_silence(decode(synthesize(client, tts_text(value, tag)))))
+            clip = trim_silence(decode(synthesize(client, tts_text(value, tag))))
+            out.extend(clip if volume == 1.0 else scaled(clip, volume))
 
+    duration = len(out) / RATE
     raw_path = output_path + ".raw"
+    voice_path = output_path + ".voice.wav"
     with open(raw_path, "wb") as file:
         file.write(out.tobytes())
+    raw_input = ["-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", raw_path]
     try:
-        # Gentle, quiet master: low loudness target, soft high cut, mono 128k.
+        # Quiet master at -24 LUFS with one fixed gain (two-pass, linear), so the
+        # fading breaths and soft whispers keep their relative levels.
+        target = "I=-24:TP=-3:LRA=20"
+        measure = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-y", *raw_input,
+             "-af", f"lowpass=f=9000,loudnorm={target}:print_format=json", "-f", "null", "-"],
+            capture_output=True, text=True, check=True,
+        ).stderr
+        stats = json.loads(measure[measure.rindex("{"):measure.rindex("}") + 1])
+        loudnorm = (
+            f"loudnorm={target}:linear=true:measured_I={stats['input_i']}:measured_TP={stats['input_tp']}"
+            f":measured_LRA={stats['input_lra']}:measured_thresh={stats['input_thresh']}:offset={stats['target_offset']}"
+        )
         subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", raw_path,
-             "-af", "lowpass=f=9000,loudnorm=I=-24:TP=-3:LRA=11",
-             "-ar", str(RATE), "-codec:a", "libmp3lame", "-b:a", "128k", output_path],
+            ["ffmpeg", "-v", "error", "-y", *raw_input, "-af", f"lowpass=f=9000,{loudnorm}",
+             "-ar", str(RATE), voice_path],
             check=True,
         )
+
+        encode = ["-ar", str(RATE), "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "128k", output_path]
+        if beds:
+            inputs, chains, labels = [], [], ["[0:a]"]
+            for index, bed in enumerate(beds, start=1):
+                start = marks[bed["start"]] if isinstance(bed["start"], str) else float(bed["start"])
+                length = min(bed["length"] or duration - start, duration - start)
+                inputs += ["-stream_loop", "-1", "-i", bed["path"]]
+                chains.append(
+                    f"[{index}:a]aformat=channel_layouts=mono,aresample={RATE},atrim=duration={length:.3f},"
+                    f"asetpts=PTS-STARTPTS,volume={bed['gain_db']}dB,afade=t=in:d={bed['fade_in']},"
+                    f"afade=t=out:st={max(0.0, length - bed['fade_out']):.3f}:d={bed['fade_out']},"
+                    f"adelay={int(start * 1000)}[bed{index}]"
+                )
+                labels.append(f"[bed{index}]")
+            mix = f"{''.join(labels)}amix=inputs={len(labels)}:duration=first:normalize=0[out]"
+            subprocess.run(
+                ["ffmpeg", "-v", "error", "-y", "-i", voice_path, *inputs,
+                 "-filter_complex", ";".join(chains + [mix]), "-map", "[out]", *encode],
+                check=True,
+            )
+        else:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", voice_path, *encode], check=True)
     finally:
-        os.remove(raw_path)
-    return len(out) / RATE
+        for path in (raw_path, voice_path):
+            if os.path.exists(path):
+                os.remove(path)
+    return duration
 
 
 def update_manifest(name: str, title: str, duration: float) -> None:
@@ -272,12 +368,12 @@ def main() -> None:
         sys.exit("ELEVENLABS_VOICE_ID is missing: run with --list-voices and add one to .env")
 
     os.makedirs(CACHE_DIR, exist_ok=True)
-    for key, (filename, title, steps, in_manifest) in PARTS.items():
+    for key, (filename, title, steps, in_manifest, beds) in PARTS.items():
         if args.only and args.only != key:
             continue
         print(f"Building {filename} ...")
         output_path = os.path.join(AUDIO_DIR, filename)
-        duration = build(client, steps(), output_path)
+        duration = build(client, steps(), output_path, beds)
         if in_manifest:
             update_manifest(filename, title, duration)
         print(f"  saved {output_path} ({duration / 60:.1f} min)")
