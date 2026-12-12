@@ -60,10 +60,11 @@ TEXT = {
     },
     "audio_title": {"fa": "تمرین آسترال – {date}", "en": "Astral Practice – {date}"},
     "performer": {"fa": "تمرین آسترال", "en": "Astral Practice"},
-    "no_last": {
-        "fa": "هنوز فایلی نساخته‌اید. «🧩 ساخت تمرین» را بزنید.",
-        "en": "You have not created a practice yet. Tap \"🧩 Open Practice Creator\".",
+    "full_default": {
+        "fa": "🌙 مدیتیشن کامل آسترال (۳۴ دقیقه)\nتا وقتی تمرین خودتان را نساخته‌اید، این تمرین شماست. برای ساختن تمرین خودتان «🧩 ساخت تمرین» را بزنید.",
+        "en": "🌙 Full Astral Meditation (34 min)\nUntil you create your own, this is your practice. Tap \"🧩 Open Practice Creator\" to make your own.",
     },
+    "full_title": {"fa": "مدیتیشن کامل آسترال", "en": "Full Astral Meditation"},
     # Reminders
     "remind_menu": {
         "fa": (
@@ -71,7 +72,7 @@ TEXT = {
             "🌙 تمرین شب: {night}\n"
             "☀️ بازنگری صبح: {morning}\n"
             "🕰 منطقهٔ زمانی: {tz}\n\n"
-            "شب، آخرین تمرینتان فرستاده می‌شود. صبح، بازنگری صبحگاهی و پرسش دفتر رؤیا.\n"
+            "شب، آخرین تمرینتان فرستاده می‌شود (اگر هنوز تمرینی نساخته‌اید، مدیتیشن کامل آسترال). صبح، بازنگری صبحگاهی و پرسش دفتر رؤیا.\n"
             "منطقهٔ زمانی هنگام باز کردن «ساخت تمرین» از گوشی شما خوانده می‌شود."
         ),
         "en": (
@@ -79,7 +80,7 @@ TEXT = {
             "🌙 Night practice: {night}\n"
             "☀️ Morning review: {morning}\n"
             "🕰 Time zone: {tz}\n\n"
-            "At night you get your last practice. In the morning, the morning review and the dream journal question.\n"
+            "At night you get your last practice (or the Full Astral Meditation if you have not made one yet). In the morning, the morning review and the dream journal question.\n"
             "The time zone is read from your phone when you open the Creator."
         ),
     },
@@ -90,10 +91,6 @@ TEXT = {
     "night_message": {
         "fa": "🌙 وقت تمرین است. چراغ‌ها را خاموش کنید، به پشت دراز بکشید و گوش دهید.",
         "en": "🌙 Time for your practice. Lights off, lie on your back and listen.",
-    },
-    "night_no_audio": {
-        "fa": "🌙 وقت تمرین است. هنوز فایلی ندارید؛ «🧩 ساخت تمرین» را بزنید.",
-        "en": "🌙 Time for your practice. You have no audio yet; tap \"🧩 Open Practice Creator\".",
     },
     "morning_message": {
         "fa": "☀️ صبح بخیر… تکان نخورید. همین حالا کجا بودید؟",
@@ -155,6 +152,9 @@ FA_TITLES = {
     "FA RA ON (subtle).mp3": "فا را اون (آرام)",
     "Klim Krishnaya (1).mp3": "مانترای کلیم کریشنایا",
     "MANTRAMS_PARA_SALIDAS_AL_ASTRAL.mp3": "مانتراهای خروج به آسترال",
+    "MANTRAMS_PARA_SALIDAS_AL_ASTRAL (edited).mp3": "مانتراهای خروج به آسترال",
+    "Mantra RUSTI (5 min).mp3": "مانترای روستی (۵ دقیقه)",
+    "Mantra TAI RE RE RE (5 min).mp3": "مانترای تای ر ر ر (۵ دقیقه)",
     "soothe_a_crying_baby_Surah_An_Najm_تهدئة_طفل_يبكي_مع_سورة_النجم.mp3": "آرامش کودک (سورهٔ نجم)",
     "Water and Nature.mp3": "آب و طبیعت",
 }

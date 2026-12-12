@@ -44,6 +44,7 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 COVER_PATH = os.path.join(BASE_DIR, "docs", "assets", "cover.jpg")
 COVER_THUMB_PATH = os.path.join(BASE_DIR, "docs", "assets", "cover-thumb.jpg")
 MORNING_PATH = os.path.join(BASE_DIR, "output", "Morning Retrospection.mp3")
+FULL_MEDITATION_PATH = os.path.join(BASE_DIR, "output", "Full Astral Meditation.mp3")
 # Time zone for reminders until a student's phone reports its own (via the Mini App).
 DEFAULT_TZ = os.environ.get("DEFAULT_TZ", "Asia/Tehran").strip() or "Asia/Tehran"
 # Telegram user ids allowed to use /stats (comma separated).
@@ -838,11 +839,30 @@ async def create_and_send(message, context: ContextTypes.DEFAULT_TYPE) -> None:
         await message.reply_text(text("build_failed", lang), reply_markup=main_keyboard(lang))
 
 
+async def send_full_meditation(bot, chat_id: int, bot_data: dict, lang: str, caption: str) -> None:
+    """Send the app's Full Astral Meditation: the default for anyone who has not
+    created their own practice. Uploaded once, then resent by Telegram's file id
+    (a new upload happens only when the file is rebuilt)."""
+    version = f"{os.path.getmtime(FULL_MEDITATION_PATH):.0f}"
+    cached = bot_data.get("full_meditation") or {}
+    if cached.get("version") == version:
+        await bot.send_audio(chat_id, cached["file_id"], caption=caption, reply_markup=main_keyboard(lang))
+        return
+    with open(FULL_MEDITATION_PATH, "rb") as audio, open(COVER_THUMB_PATH, "rb") as thumb:
+        sent = await bot.send_audio(
+            chat_id, audio, caption=caption, title=text("full_title", lang), performer=text("performer", lang),
+            thumbnail=thumb, filename="full-astral-meditation.mp3", reply_markup=main_keyboard(lang),
+        )
+    bot_data["full_meditation"] = {"version": version, "file_id": sent.audio.file_id}
+
+
 async def on_last_practice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     lang = user_lang(context)
     last = context.user_data.get("last_audio")
     if not last:
-        await update.message.reply_text(text("no_last", lang), reply_markup=main_keyboard(lang))
+        # Nothing created yet: the app's full meditation is their practice.
+        await send_full_meditation(context.bot, update.effective_chat.id, context.bot_data, lang,
+                                   text("full_default", lang))
         return
     await update.message.reply_audio(last["file_id"], caption=last.get("caption"), reply_markup=main_keyboard(lang))
 
@@ -940,8 +960,9 @@ async def night_job(context: ContextTypes.DEFAULT_TYPE) -> None:
             await context.bot.send_audio(context.job.chat_id, last["file_id"], caption=text("night_message", lang),
                                          reply_markup=main_keyboard(lang))
         else:
-            await context.bot.send_message(context.job.chat_id, text("night_no_audio", lang),
-                                           reply_markup=main_keyboard(lang))
+            # Nothing created yet: send the app's full meditation instead.
+            await send_full_meditation(context.bot, context.job.chat_id, context.bot_data, lang,
+                                       text("night_message", lang) + "\n\n" + text("full_default", lang))
     except Forbidden:
         log.info("User %s blocked the bot; night reminder skipped", context.job.user_id)
 
