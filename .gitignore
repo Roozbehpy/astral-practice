@@ -11,3 +11,6 @@ audio/.tts-cache/
 output/custom-practice.mp3
 output/fa-ra-on-with-crickets.mp3
 output/astral-practice.mp3
+
+# Saved bot state (users, reminders, journal)
+data/

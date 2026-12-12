@@ -1,6 +1,8 @@
 """Astral Practice — Telegram bot.
 
-Stage 1: /start shows a single "Create" button.
+A persistent keyboard opens the Mini App Creator, builds the chosen mix,
+resends the last practice, sets night and morning reminders, keeps a dream
+journal, and switches between Farsi and English.
 """
 import asyncio
 import hashlib
@@ -8,6 +10,8 @@ import re
 import json
 import logging
 import os
+from datetime import date, datetime, time as dtime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from telegram import (
@@ -18,11 +22,30 @@ from telegram import (
     Update,
     WebAppInfo,
 )
-from telegram.error import TimedOut
-from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
+from telegram.error import Forbidden, TimedOut
+from telegram.ext import (
+    Application,
+    CallbackQueryHandler,
+    CommandHandler,
+    ContextTypes,
+    MessageHandler,
+    PicklePersistence,
+    filters,
+)
 from telegram.request import HTTPXRequest
 
-load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+from texts import BUTTONS, DEFAULT_LANG, DREAM_EMOJI, DREAM_KEYS, button, date_label, digits, text, track_title
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+COVER_PATH = os.path.join(BASE_DIR, "docs", "assets", "cover.jpg")
+COVER_THUMB_PATH = os.path.join(BASE_DIR, "docs", "assets", "cover-thumb.jpg")
+MORNING_PATH = os.path.join(BASE_DIR, "output", "Morning Retrospection.mp3")
+# Time zone for reminders until a student's phone reports its own (via the Mini App).
+DEFAULT_TZ = os.environ.get("DEFAULT_TZ", "Asia/Tehran").strip() or "Asia/Tehran"
+# Telegram user ids allowed to use /stats (comma separated).
+ADMIN_IDS = {int(x) for x in os.environ.get("ADMIN_IDS", "").replace(" ", "").split(",") if x.isdigit()}
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s", level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -105,46 +128,71 @@ def practice_keyboard(base_dir: str, selected: list[str] | None = None) -> Inlin
     return InlineKeyboardMarkup(rows)
 
 
-OPEN_CREATOR_TEXT = "🧩 Open Practice Creator"
-CREATE_AUDIO_TEXT = "🎵 Create Audio"
+def user_lang(context: ContextTypes.DEFAULT_TYPE) -> str:
+    return context.user_data.get("lang", DEFAULT_LANG)
 
 
-def main_keyboard():
+def user_tz(context_or_data) -> ZoneInfo:
+    data = context_or_data if isinstance(context_or_data, dict) else context_or_data.user_data
+    try:
+        return ZoneInfo(data.get("tz") or DEFAULT_TZ)
+    except Exception:
+        return ZoneInfo(DEFAULT_TZ)
+
+
+def main_keyboard(lang: str = DEFAULT_LANG):
     """The keyboard that always stays at the bottom of the chat, so nobody has to type."""
     mini_app_url = os.environ.get("MINI_APP_URL", "").strip()
     if not mini_app_url.startswith("https://"):
         return InlineKeyboardMarkup([[
             InlineKeyboardButton("Practice Creator unavailable", callback_data="creator_unavailable")
         ]])
+    separator = "&" if "?" in mini_app_url else "?"
     # Must be a reply-keyboard button: Telegram.WebApp.sendData() only works
     # for Mini Apps launched from a KeyboardButton, not an inline button.
     return ReplyKeyboardMarkup(
         [
-            [KeyboardButton(OPEN_CREATOR_TEXT, web_app=WebAppInfo(url=mini_app_url))],
-            [KeyboardButton(CREATE_AUDIO_TEXT)],
+            [KeyboardButton(button("open", lang), web_app=WebAppInfo(url=f"{mini_app_url}{separator}lang={lang}"))],
+            [KeyboardButton(button("create", lang)), KeyboardButton(button("last", lang))],
+            [KeyboardButton(button("remind", lang)), KeyboardButton(button("journal", lang)),
+             KeyboardButton(button("lang", lang))],
         ],
         resize_keyboard=True,
         is_persistent=True,
     )
 
 
+def button_filter(key: str):
+    """Matches the button's text in either language."""
+    options = "|".join(re.escape(label) for label in BUTTONS[key].values())
+    return filters.TEXT & filters.Regex(f"^({options})$")
+
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    context.user_data["selected_audio"] = []
-    context.user_data["fade_seconds"] = 0
-    await update.message.reply_text(
-        "Create your own astral practice.\n\n"
-        f"1. Tap \"{OPEN_CREATOR_TEXT}\" below and build your mix.\n"
-        f"2. Press Done, then tap \"{CREATE_AUDIO_TEXT}\".",
-        reply_markup=main_keyboard(),
-    )
+    lang = user_lang(context)
+    context.user_data["lang"] = lang
+    context.user_data.setdefault("first_seen", datetime.now(timezone.utc).isoformat())
+    caption = text("welcome", lang)
+    keyboard = main_keyboard(lang)
+    cover_id = context.bot_data.get("cover_file_id")
+    if cover_id:
+        await update.message.reply_photo(cover_id, caption=caption, reply_markup=keyboard)
+        return
+    with open(COVER_PATH, "rb") as cover:
+        sent = await update.message.reply_photo(cover, caption=caption, reply_markup=keyboard)
+    context.bot_data["cover_file_id"] = sent.photo[-1].file_id
 
 
 async def on_any_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Any other message just brings the buttons back."""
-    await update.message.reply_text(
-        f"Use the buttons below: \"{OPEN_CREATOR_TEXT}\" to build a mix, \"{CREATE_AUDIO_TEXT}\" to make it.",
-        reply_markup=main_keyboard(),
-    )
+    lang = user_lang(context)
+    await update.message.reply_text(text("use_buttons", lang), reply_markup=main_keyboard(lang))
+
+
+async def on_language(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    lang = "en" if user_lang(context) == "fa" else "fa"
+    context.user_data["lang"] = lang
+    await update.message.reply_text(text("lang_set", lang), reply_markup=main_keyboard(lang))
 
 
 async def post_init(app: Application) -> None:
@@ -154,6 +202,17 @@ async def post_init(app: Application) -> None:
         "Tap Start below. Everything else is done with buttons, no typing needed."
     )
     await app.bot.set_my_short_description("Build your own astral practice audio with buttons, no typing.")
+    await app.bot.set_my_description(
+        "تمرین آسترال خودتان را بسازید: آرام‌سازی، هام‌ساه، دعا، مانترا و صداهای طبیعت.\n\n"
+        "«شروع» را بزنید. بقیهٔ کارها با دکمه است؛ لازم نیست چیزی بنویسید.",
+        language_code="fa",
+    )
+    await app.bot.set_my_short_description(
+        "تمرین آسترال خودتان را با چند دکمه بسازید؛ بدون نوشتن.", language_code="fa"
+    )
+    # Jobs are not saved between restarts: schedule everyone's reminders again.
+    for user_id, data in app.user_data.items():
+        schedule_reminders(app, user_id, data)
 
 
 async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -287,7 +346,20 @@ async def on_reset(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
 
+_duration_cache: dict[tuple, float] = {}
+MIX_BITRATE = "96k"  # mono; soft whispers and crickets stay clean
+
+
 async def audio_duration(path: str) -> float:
+    """Length of an audio file, remembered until the file changes."""
+    stat = os.stat(path)
+    key = (path, stat.st_mtime, stat.st_size)
+    if key not in _duration_cache:
+        _duration_cache[key] = await probe_duration(path)
+    return _duration_cache[key]
+
+
+async def probe_duration(path: str) -> float:
     process = await asyncio.create_subprocess_exec(
         "ffprobe", "-v", "error",
         "-show_entries", "format=duration",
@@ -463,7 +535,8 @@ def background_filter(input_index: int, layer: dict, label: str, delay: float = 
     )
 
 
-async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
+async def create_mini_app_mix(base_dir: str, payload: dict, on_progress=None) -> str:
+    """Build the mix; on_progress(fraction) is awaited now and then while ffmpeg runs."""
     tracks = payload.get("tracks", [])
     fade_seconds = max(0, min(float(payload.get("fadeSeconds", 0)), 120))
     if not tracks:
@@ -529,7 +602,7 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
 
     cache_key = hashlib.sha256(
         json.dumps(normalized, sort_keys=True).encode()
-        + f"|fade={fade_seconds}|end_fade={end_fade:.3f}".encode()
+        + f"|fade={fade_seconds}|end_fade={end_fade:.3f}|br={MIX_BITRATE}".encode()
         + json.dumps([{k: v for k, v in layer.items() if k != "path"} for layer in layers], sort_keys=True).encode()
         + (b"|global-bg" if background else b"")
         # A regenerated source file (same name, new audio) must not reuse an old mix.
@@ -597,7 +670,8 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
     command.extend([
         "-filter_complex", ";".join(filters),
         "-map", "[out]", "-ac", "1", "-ar", "48000",
-        "-codec:a", "libmp3lame", "-b:a", "32k", output_path,
+        "-codec:a", "libmp3lame", "-b:a", MIX_BITRATE,
+        "-progress", "pipe:1", "-nostats", output_path + ".part.mp3",
     ])
 
     process = await asyncio.create_subprocess_exec(
@@ -605,56 +679,88 @@ async def create_mini_app_mix(base_dir: str, payload: dict) -> str:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    _, stderr = await process.communicate()
+    stderr_task = asyncio.create_task(process.stderr.read())
+    # ffmpeg reports "out_time_us=..." lines on stdout as it encodes.
+    async for line in process.stdout:
+        if on_progress and line.startswith(b"out_time_us=") and sequence_duration > 0:
+            try:
+                done = int(line.split(b"=", 1)[1]) / 1_000_000
+            except ValueError:
+                continue
+            await on_progress(min(1.0, max(0.0, done / sequence_duration)))
+    await process.wait()
+    stderr = await stderr_task
     if process.returncode != 0:
         raise RuntimeError(stderr.decode().strip() or "Could not create Mini App mix")
-
+    # Only a finished file gets the cache name, so a failed build is never reused.
+    os.replace(output_path + ".part.mp3", output_path)
     return output_path
+
+
+# --- Mini App selections -----------------------------------------------------
+
+def overlap_label(seconds: int, lang: str) -> str:
+    if seconds <= 0:
+        return {"fa": "هیچ", "en": "None"}[lang]
+    if seconds >= 60:
+        return digits(seconds // 60, lang) + {"fa": " دقیقه", "en": " min"}[lang]
+    return digits(seconds, lang) + {"fa": " ثانیه", "en": " sec"}[lang]
+
+
+def portion_lines(payload: dict, lang: str) -> str:
+    lines = []
+    for position, track in enumerate(payload.get("tracks", []), start=1):
+        line = f"{digits(position, lang)}. {track_title(track.get('name', '?'), lang)}"
+        bg = track.get("bg") or {}
+        if bg.get("name"):
+            line += f"\n     + {track_title(bg['name'], lang)} ({digits(int(float(bg.get('volume', 40))), lang)}%)"
+        lines.append(line)
+    return "\n".join(lines)
 
 
 async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     web_app_data = update.effective_message.web_app_data
     if not web_app_data:
         return
-
+    lang = user_lang(context)
     try:
-        log.info("Received Mini App Web App data: %s", web_app_data.data)
+        log.info("Received Mini App data from %s", update.effective_user.id)
         payload = json.loads(web_app_data.data)
         if payload.get("action") != "selections_ready":
             raise ValueError("Invalid Mini App response")
 
+        # The Mini App sends its language and the phone's time zone.
+        if payload.get("lang") in ("fa", "en"):
+            lang = context.user_data["lang"] = payload["lang"]
+        tz_name = str(payload.get("tz") or "")
+        if tz_name:
+            try:
+                ZoneInfo(tz_name)
+                if context.user_data.get("tz") != tz_name:
+                    context.user_data["tz"] = tz_name
+                    schedule_reminders(context.application, update.effective_user.id, context.user_data)
+            except Exception:
+                pass
+
         context.user_data["mini_app_selections"] = payload
         tracks = payload.get("tracks", [])
-        track_count = len(tracks)
-        def title(name) -> str:
-            return os.path.splitext(os.path.basename(str(name)))[0]
-
-        selection_lines = "\n".join(
-            f"{position}. {title(track.get('name', 'Unknown'))}"
-            + (f"\n     + {title(track['bg']['name'])} ({int(float(track['bg'].get('volume', 40)))}%"
-               f"{', looped' if track['bg'].get('loop', True) else ''})"
-               if (track.get("bg") or {}).get("name") else "")
-            for position, track in enumerate(tracks, start=1)
-        )
-        fade_seconds = int(payload.get("fadeSeconds", 0))
-        fade_label = "None" if fade_seconds == 0 else f"{fade_seconds // 60} min" if fade_seconds >= 60 else f"{fade_seconds} sec"
+        seconds = sum(max(0.0, float(t.get("end", 0)) - float(t.get("start", 0))) for t in tracks)
+        extra = ""
         background = payload.get("background") or {}
-        background_line = ""
         if background.get("name"):
-            background_title = os.path.splitext(os.path.basename(str(background["name"])))[0]
-            background_line = (
-                f"\nWhole-mix background: {background_title} ({int(float(background.get('volume', 40)))}%"
-                f"{', looped' if background.get('loop', True) else ''})"
-            )
+            extra += text("whole_bg", lang, title=track_title(background["name"], lang))
+        if int(payload.get("fadeSeconds", 0)):
+            extra += text("overlap", lang, value=overlap_label(int(payload["fadeSeconds"]), lang))
         await update.effective_message.reply_text(
-            f"Selections ready: {track_count} track{'s' if track_count != 1 else ''}.\n\n{selection_lines}\n\nOverlap: {fade_label}{background_line}\n\nTap \"{CREATE_AUDIO_TEXT}\" to make it.",
+            text("selections_ready", lang, count=digits(len(tracks), lang),
+                 minutes=digits(round(seconds / 60), lang), lines=portion_lines(payload, lang), extra=extra),
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("🎵 Create Audio", callback_data="create_mini_app_audio")
+                InlineKeyboardButton(button("create", lang), callback_data="create_mini_app_audio")
             ]]),
         )
     except Exception as error:
         log.error("Could not store Mini App selections", exc_info=error)
-        await update.effective_message.reply_text("The selections could not be read. Please open the Creator again.")
+        await update.effective_message.reply_text(text("bad_selection", lang), reply_markup=main_keyboard(lang))
 
 
 async def on_create_mini_app_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -668,29 +774,273 @@ async def on_create_audio_button(update: Update, context: ContextTypes.DEFAULT_T
 
 
 async def create_and_send(message, context: ContextTypes.DEFAULT_TYPE) -> None:
+    lang = user_lang(context)
     payload = context.user_data.get("mini_app_selections")
     if not payload:
-        await message.reply_text(
-            f"Nothing to create yet. Tap \"{OPEN_CREATOR_TEXT}\", build your mix and press Done first.",
-            reply_markup=main_keyboard(),
-        )
+        await message.reply_text(text("nothing_to_create", lang), reply_markup=main_keyboard(lang))
         return
 
-    progress = await message.reply_text("Creating your practice audio...")
-    base_dir = os.path.dirname(os.path.abspath(__file__))
+    progress = await message.reply_text(text("building", lang, percent=digits(0, lang)))
+    shown = {"percent": 0, "at": 0.0}
 
+    async def on_progress(fraction: float) -> None:
+        # Edit the message at most every 3 seconds, in steps of 5%.
+        percent = int(fraction * 100) // 5 * 5
+        now = asyncio.get_running_loop().time()
+        if percent > shown["percent"] and now - shown["at"] >= 3:
+            shown.update(percent=percent, at=now)
+            try:
+                await progress.edit_text(text("building", lang, percent=digits(percent, lang)))
+            except Exception:
+                pass
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
     try:
-        audio_path = await create_mini_app_mix(base_dir, payload)
-        await progress.edit_text("Sending your practice audio...")
-        with open(audio_path, "rb") as audio_file:
-            await message.reply_audio(
+        path = await create_mini_app_mix(base_dir, payload, on_progress)
+        await progress.edit_text(text("sending", lang))
+        today = datetime.now(user_tz(context)).date()
+        title = text("audio_title", lang, date=date_label(today, lang))
+        caption = f"🌙 {title}\n\n{portion_lines(payload, lang)}"[:1024]
+        with open(path, "rb") as audio_file, open(COVER_THUMB_PATH, "rb") as thumb:
+            sent = await message.reply_audio(
                 audio=audio_file,
-                title="Custom Astral Practice",
-                filename="custom-practice.mp3",
+                title=title,
+                performer=text("performer", lang),
+                caption=caption,
+                thumbnail=thumb,
+                filename=f"astral-practice-{today.isoformat()}.mp3",
+                reply_markup=main_keyboard(lang),
             )
+        await progress.delete()
+        # Keep the sent file's id: "My last practice" and the night reminder
+        # resend it instantly, without building it again.
+        context.user_data["last_audio"] = {"file_id": sent.audio.file_id, "caption": caption}
+        counts = context.bot_data.setdefault("track_counts", {})
+        for track in payload.get("tracks", []):
+            counts[track.get("name", "?")] = counts.get(track.get("name", "?"), 0) + 1
+        context.bot_data["mixes_created"] = context.bot_data.get("mixes_created", 0) + 1
     except Exception as error:
         log.error("Could not create Mini App mix", exc_info=error)
-        await message.reply_text("The Mini App mix could not be created. Please try again.")
+        await message.reply_text(text("build_failed", lang), reply_markup=main_keyboard(lang))
+
+
+async def on_last_practice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    lang = user_lang(context)
+    last = context.user_data.get("last_audio")
+    if not last:
+        await update.message.reply_text(text("no_last", lang), reply_markup=main_keyboard(lang))
+        return
+    await update.message.reply_audio(last["file_id"], caption=last.get("caption"), reply_markup=main_keyboard(lang))
+
+
+# --- Reminders ---------------------------------------------------------------
+
+NIGHT_TIMES = ["21:30", "22:00", "22:30", "23:00", "23:30"]
+MORNING_TIMES = ["05:30", "06:00", "06:30", "07:00", "07:30"]
+
+
+def parse_hhmm(value: str, tz: ZoneInfo) -> dtime:
+    hours, minutes = (int(part) for part in value.split(":"))
+    return dtime(hours, minutes, tzinfo=tz)
+
+
+def schedule_reminders(app: Application, user_id: int, data: dict) -> None:
+    """(Re)create this user's night, morning and weekly jobs from their settings."""
+    if app.job_queue is None:
+        return
+    for kind in ("night", "morning", "weekly"):
+        for job in app.job_queue.get_jobs_by_name(f"{kind}-{user_id}"):
+            job.schedule_removal()
+    tz = user_tz(data)
+    night, morning = data.get("night"), data.get("morning")
+    if night:
+        app.job_queue.run_daily(night_job, parse_hhmm(night, tz), chat_id=user_id, user_id=user_id,
+                                name=f"night-{user_id}")
+    if morning:
+        app.job_queue.run_daily(morning_job, parse_hhmm(morning, tz), chat_id=user_id, user_id=user_id,
+                                name=f"morning-{user_id}")
+        # Weekly summary on Fridays (0 = Sunday), 15 minutes after the morning review.
+        hours, minutes = (int(part) for part in morning.split(":"))
+        later = (hours * 60 + minutes + 15) % (24 * 60)
+        app.job_queue.run_daily(weekly_job, dtime(later // 60, later % 60, tzinfo=tz), days=(5,),
+                                chat_id=user_id, user_id=user_id, name=f"weekly-{user_id}")
+
+
+def reminder_menu(data: dict) -> tuple[str, InlineKeyboardMarkup]:
+    lang = data.get("lang", DEFAULT_LANG)
+    off = text("off", lang)
+    body = text("remind_menu", lang,
+                night=digits(data.get("night") or off, lang),
+                morning=digits(data.get("morning") or off, lang),
+                tz=data.get("tz") or DEFAULT_TZ)
+
+    def row(kind: str, times: list[str]) -> list[list[InlineKeyboardButton]]:
+        current = data.get(kind)
+        buttons = [InlineKeyboardButton(("✓ " if current == value else "") + digits(value, lang),
+                                        callback_data=f"rem:{kind}:{value}") for value in times]
+        buttons.append(InlineKeyboardButton(("✓ " if not current else "") + text("off_button", lang),
+                                            callback_data=f"rem:{kind}:off"))
+        return [buttons[:3], buttons[3:]]
+
+    keyboard = (
+        [[InlineKeyboardButton(text("night_header", lang), callback_data="noop")]]
+        + row("night", NIGHT_TIMES)
+        + [[InlineKeyboardButton(text("morning_header", lang), callback_data="noop")]]
+        + row("morning", MORNING_TIMES)
+    )
+    return body, InlineKeyboardMarkup(keyboard)
+
+
+async def on_reminders(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    body, keyboard = reminder_menu(context.user_data)
+    await update.message.reply_text(body, reply_markup=keyboard)
+
+
+async def on_reminder_choice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    _, kind, value = query.data.split(":", 2)
+    if kind not in ("night", "morning"):
+        await query.answer()
+        return
+    allowed = NIGHT_TIMES if kind == "night" else MORNING_TIMES
+    context.user_data[kind] = value if value in allowed else None
+    schedule_reminders(context.application, update.effective_user.id, context.user_data)
+    await query.answer("✓")
+    body, keyboard = reminder_menu(context.user_data)
+    try:
+        await query.edit_message_text(body, reply_markup=keyboard)
+    except Exception:
+        pass
+
+
+async def on_noop(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await update.callback_query.answer()
+
+
+async def night_job(context: ContextTypes.DEFAULT_TYPE) -> None:
+    data = context.application.user_data.get(context.job.user_id, {})
+    lang = data.get("lang", DEFAULT_LANG)
+    last = data.get("last_audio")
+    try:
+        if last:
+            await context.bot.send_audio(context.job.chat_id, last["file_id"], caption=text("night_message", lang))
+        else:
+            await context.bot.send_message(context.job.chat_id, text("night_no_audio", lang),
+                                           reply_markup=main_keyboard(lang))
+    except Forbidden:
+        log.info("User %s blocked the bot; night reminder skipped", context.job.user_id)
+
+
+def journal_keyboard(lang: str, day: str) -> InlineKeyboardMarkup:
+    labels = [InlineKeyboardButton(text(f"dream_{key}", lang), callback_data=f"dream:{key}:{day}")
+              for key in DREAM_KEYS]
+    return InlineKeyboardMarkup([labels[:2], labels[2:]])
+
+
+async def morning_job(context: ContextTypes.DEFAULT_TYPE) -> None:
+    user_id = context.job.user_id
+    data = context.application.user_data.get(user_id, {})
+    lang = data.get("lang", DEFAULT_LANG)
+    today = datetime.now(user_tz(data)).date().isoformat()
+    try:
+        morning_id = context.bot_data.get("morning_file_id")
+        if morning_id:
+            await context.bot.send_audio(context.job.chat_id, morning_id, caption=text("morning_message", lang))
+        else:
+            with open(MORNING_PATH, "rb") as audio:
+                sent = await context.bot.send_audio(context.job.chat_id, audio, caption=text("morning_message", lang),
+                                                    title=text("performer", lang), performer="☀️")
+            context.bot_data["morning_file_id"] = sent.audio.file_id
+        await context.bot.send_message(context.job.chat_id, text("journal_question", lang),
+                                       reply_markup=journal_keyboard(lang, today))
+    except Forbidden:
+        log.info("User %s blocked the bot; morning reminder skipped", user_id)
+
+
+# --- Dream journal -----------------------------------------------------------
+
+def journal_overview(data: dict, lang: str) -> tuple[str, str]:
+    journal = data.get("journal", {})
+    today = datetime.now(user_tz(data)).date()
+    week = " ".join(DREAM_EMOJI.get(journal.get((today - timedelta(days=n)).isoformat()), "·")
+                    for n in range(6, -1, -1))
+    recent = [journal[day] for day in journal if (today - date.fromisoformat(day)).days < 30]
+    if not recent:
+        return week, text("no_entries", lang)
+    month = "\n".join(f"{text(f'dream_{key}', lang)}: {digits(recent.count(key), lang)}" for key in DREAM_KEYS)
+    return week, month
+
+
+async def on_journal(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    lang = user_lang(context)
+    week, month = journal_overview(context.user_data, lang)
+    today = datetime.now(user_tz(context)).date().isoformat()
+    await update.message.reply_text(text("journal_summary", lang, week=week, month=month),
+                                    reply_markup=journal_keyboard(lang, today))
+
+
+async def on_dream_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    lang = user_lang(context)
+    try:
+        _, key, day = query.data.split(":", 2)
+        date.fromisoformat(day)
+    except ValueError:
+        await query.answer()
+        return
+    if key not in DREAM_KEYS:
+        await query.answer()
+        return
+    context.user_data.setdefault("journal", {})[day] = key
+    await query.answer("✓")
+    try:
+        await query.edit_message_text(
+            text("dream_saved", lang, result=text(f"dream_{key}", lang)) + "\n\n" + text(f"encourage_{key}", lang)
+        )
+    except Exception:
+        pass
+
+
+async def weekly_job(context: ContextTypes.DEFAULT_TYPE) -> None:
+    data = context.application.user_data.get(context.job.user_id, {})
+    lang = data.get("lang", DEFAULT_LANG)
+    if not data.get("journal"):
+        return
+    week, month = journal_overview(data, lang)
+    try:
+        await context.bot.send_message(context.job.chat_id, text("weekly_summary", lang, week=week, month=month))
+    except Forbidden:
+        pass
+
+
+# --- Teacher's overview ------------------------------------------------------
+
+async def on_stats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/stats, only for ADMIN_IDS: what students use and what they remember."""
+    if update.effective_user.id not in ADMIN_IDS:
+        return
+    users = context.application.user_data
+    week_ago = date.today() - timedelta(days=7)
+    results = {key: 0 for key in DREAM_KEYS}
+    for data in users.values():
+        for day, key in data.get("journal", {}).items():
+            if date.fromisoformat(day) >= week_ago and key in results:
+                results[key] += 1
+    top = sorted(context.bot_data.get("track_counts", {}).items(), key=lambda item: -item[1])[:8]
+    lines = [
+        "📊 Astral Practice",
+        f"Users: {len(users)}",
+        f"Night reminders on: {sum(1 for d in users.values() if d.get('night'))}",
+        f"Morning reminders on: {sum(1 for d in users.values() if d.get('morning'))}",
+        f"Mixes created: {context.bot_data.get('mixes_created', 0)}",
+        "",
+        "Dream journal, last 7 days:",
+        *(f"  {DREAM_EMOJI[key]} {key}: {count}" for key, count in results.items()),
+        "",
+        "Most used tracks:",
+        *(f"  {count}× {track_title(name, 'en')}" for name, count in top),
+    ]
+    await update.message.reply_text("\n".join(lines))
 
 
 def main() -> None:
@@ -703,10 +1053,18 @@ def main() -> None:
         write_timeout=600.0,
         media_write_timeout=600.0,
     )
-    app = Application.builder().token(token).request(request).post_init(post_init).build()
+    os.makedirs(DATA_DIR, exist_ok=True)
+    # Each student's choices, last audio, reminders and journal survive restarts.
+    persistence = PicklePersistence(filepath=os.path.join(DATA_DIR, "bot_state.pickle"))
+    app = (Application.builder().token(token).request(request)
+           .persistence(persistence).post_init(post_init).build())
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("stats", on_stats))
     app.add_handler(CallbackQueryHandler(on_create, pattern=f"^{CREATE}$"))
     app.add_handler(CallbackQueryHandler(on_create_mini_app_audio, pattern="^create_mini_app_audio$"))
+    app.add_handler(CallbackQueryHandler(on_reminder_choice, pattern="^rem:"))
+    app.add_handler(CallbackQueryHandler(on_dream_answer, pattern="^dream:"))
+    app.add_handler(CallbackQueryHandler(on_noop, pattern="^noop$"))
     app.add_handler(CallbackQueryHandler(on_reset, pattern=f"^{RESET}$"))
     app.add_handler(CallbackQueryHandler(on_undo, pattern=f"^{UNDO}$"))
     app.add_handler(CallbackQueryHandler(on_remove, pattern=f"^{REMOVE_PREFIX}"))
@@ -714,7 +1072,11 @@ def main() -> None:
     app.add_handler(CallbackQueryHandler(on_fade_selected, pattern=f"^{FADE_PREFIX}"))
     app.add_handler(CallbackQueryHandler(on_audio_selected, pattern=f"^{AUDIO_PREFIX}"))
     app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, on_web_app_data))
-    app.add_handler(MessageHandler(filters.TEXT & filters.Regex(f"^{re.escape(CREATE_AUDIO_TEXT)}$"), on_create_audio_button))
+    app.add_handler(MessageHandler(button_filter("create"), on_create_audio_button))
+    app.add_handler(MessageHandler(button_filter("last"), on_last_practice))
+    app.add_handler(MessageHandler(button_filter("remind"), on_reminders))
+    app.add_handler(MessageHandler(button_filter("journal"), on_journal))
+    app.add_handler(MessageHandler(button_filter("lang"), on_language))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_any_text))
     app.add_error_handler(on_error)
     log.info("Astral Practice bot is running")

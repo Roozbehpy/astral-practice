@@ -1,68 +1,87 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Astral Practice Creator</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="./static/app.css?v=20261212d" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./static/app.css?v=20261212e" />
   </head>
   <body>
     <main>
-      <header>
-        <p class="eyebrow">Practice creator</p>
-        <h1>Build your mix</h1>
-      </header>
-      <section>
-        <h2>Full Astral Meditation</h2>
-        <p class="hint">Load its 6 portions into the timeline, each with its background (prayer under Ham-Sah, crickets under the exits). Then remove, trim or change any portion and its background.</p>
-        <button id="loadFull" class="secondary" type="button">Load the portions</button>
-      </section>
-      <section>
-        <h2>Add a portion</h2>
-        <div class="add-portion">
-          <label for="mainTrack">Main audio</label>
-          <select id="mainTrack"></select>
-          <label for="addBg">Background</label>
-          <select id="addBg"></select>
-          <button id="addPortion" class="secondary" type="button">＋ Add to timeline</button>
+      <header class="hero">
+        <img src="./assets/cover.jpg" alt="" />
+        <div class="hero-text">
+          <p class="eyebrow" data-i18n="eyebrow">Practice creator</p>
+          <h1 data-i18n="title">Build your mix</h1>
         </div>
-        <p class="hint">Background volume and looping can be changed in the timeline.</p>
+        <button id="langToggle" class="lang" type="button">English</button>
+      </header>
+
+      <section>
+        <h2 data-i18n="presets">Ready-made practices</h2>
+        <p class="hint" data-i18n="presetsHint">Tap one to load it, then change anything you like.</p>
+        <div id="presets" class="presets"></div>
       </section>
+
+      <section>
+        <h2 data-i18n="addPortion">Add a portion</h2>
+        <div class="add-portion">
+          <label for="mainTrack" data-i18n="mainAudio">Main audio</label>
+          <div class="pick">
+            <select id="mainTrack"></select>
+            <button type="button" class="play" data-preview-for="mainTrack" aria-label="Preview">▶</button>
+          </div>
+          <label for="addBg" data-i18n="background">Background</label>
+          <div class="pick">
+            <select id="addBg"></select>
+            <button type="button" class="play" data-preview-for="addBg" aria-label="Preview">▶</button>
+          </div>
+          <button id="addPortion" class="secondary" type="button" data-i18n="addToTimeline">＋ Add to timeline</button>
+        </div>
+        <p class="hint" data-i18n="addHint">Background volume and looping can be changed in the timeline.</p>
+      </section>
+
       <section>
         <div class="section-heading">
-          <h2>Timeline</h2>
+          <h2 data-i18n="timeline">Timeline</h2>
           <span id="totalDuration">0:00</span>
         </div>
+        <div id="bar" class="bar" hidden></div>
         <div id="timeline" class="timeline"></div>
       </section>
+
       <section>
-        <h2>Background for the whole mix</h2>
-        <p class="hint">Plays under the whole timeline, e.g. Crickets under everything. Each portion can also have its own background in the timeline.</p>
-        <select id="bgTrack">
-          <option value="">None</option>
-        </select>
+        <h2 data-i18n="wholeBg">Background for the whole mix</h2>
+        <p class="hint" data-i18n="wholeBgHint">Plays under the whole timeline, e.g. Crickets under everything.</p>
+        <div class="pick">
+          <select id="bgTrack"></select>
+          <button type="button" class="play" data-preview-for="bgTrack" aria-label="Preview">▶</button>
+        </div>
         <div id="bgOptions" class="controls" hidden>
           <div class="control">
-            <label for="bgVolume">Volume <span id="bgVolumeLabel">40%</span></label>
+            <label for="bgVolume"><span data-i18n="volume">Volume</span> <span id="bgVolumeLabel">40%</span></label>
             <input id="bgVolume" type="range" min="0" max="200" step="5" value="40" />
           </div>
-          <label class="check"><input id="bgLoop" type="checkbox" checked /> Loop for the whole mix</label>
+          <label class="check"><input id="bgLoop" type="checkbox" checked /> <span data-i18n="loopWhole">Loop for the whole mix</span></label>
         </div>
       </section>
+
       <section>
-        <label for="fade">Track overlap / backfade</label>
+        <label for="fade" data-i18n="overlap">Track overlap / backfade</label>
         <select id="fade">
-          <option value="0">None</option>
-          <option value="30">30 seconds</option>
-          <option value="120">2 minutes</option>
+          <option value="0" data-i18n="none">None</option>
+          <option value="30" data-i18n="sec30">30 seconds</option>
+          <option value="120" data-i18n="min2">2 minutes</option>
         </select>
       </section>
-      <button id="create" class="create" type="button">
-        Done - return to Telegram
-      </button>
+
+      <button id="create" class="create" type="button" data-i18n="done">Done - return to Telegram</button>
       <p id="status" role="status"></p>
     </main>
-    <script src="./static/app.js?v=20261212d"></script>
+    <script src="./static/app.js?v=20261212e"></script>
   </body>
 </html>
