@@ -74,6 +74,13 @@ def audio_path(audio_dir: str, name: str) -> str:
     hidden = any(part.startswith(".") for part in os.path.relpath(path, root).split(os.sep))
     if os.path.commonpath([root, path]) != root or hidden:
         raise FileNotFoundError(f"Missing track: {name}")
+    if not os.path.isfile(path):
+        # Moved to another folder (e.g. a practice saved before the move): find it by file name.
+        filename = os.path.basename(path)
+        for folder, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            if filename in files:
+                return os.path.join(folder, filename)
     return path
 
 

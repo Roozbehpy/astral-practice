@@ -10,10 +10,13 @@
   --accent-ink: #1b1508;
   --soft: #b9a8ec;
   /* Colours of the track groups in the timeline bar. */
-  --g0: #e4b44c; /* meditation portions */
-  --g1: #5fc3a9; /* imagination */
-  --g2: #b48cf0; /* prayers */
-  --g3: #6aa8ea; /* mantras and sounds */
+  /* one colour per folder in audio/, in the manifest's group order */
+  --g0: #e4b44c; /* guide */
+  --g1: #5fc3a9; /* Imagination */
+  --g2: #b48cf0; /* Prayers */
+  --g3: #7fd47a; /* Quran */
+  --g4: #6aa8ea; /* Mantras */
+  --g5: #e98aa8; /* Background */
 }
 :root.light {
   color-scheme: light;
@@ -252,6 +255,8 @@ button.secondary {
 .g1.seg { background: var(--g1); }
 .g2.seg { background: var(--g2); }
 .g3.seg { background: var(--g3); }
+.g4.seg { background: var(--g4); }
+.g5.seg { background: var(--g5); }
 .timeline {
   display: grid;
   gap: 8px;
@@ -267,6 +272,8 @@ button.secondary {
 .timeline-item.g1 { border-inline-start-color: var(--g1); }
 .timeline-item.g2 { border-inline-start-color: var(--g2); }
 .timeline-item.g3 { border-inline-start-color: var(--g3); }
+.timeline-item.g4 { border-inline-start-color: var(--g4); }
+.timeline-item.g5 { border-inline-start-color: var(--g5); }
 .timeline-item.empty {
   text-align: center;
   padding: 20px;

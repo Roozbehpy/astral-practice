@@ -1,129 +1,162 @@
 {
+  "groups": [
+    "guide",
+    "Imagination",
+    "Prayers",
+    "Quran",
+    "Mantras",
+    "Background"
+  ],
   "tracks": [
     {
-      "name": "Astral 2 - Ham-Sah (short).mp3",
+      "name": "guide/Astral 2 - Ham-Sah (short).mp3",
       "title": "Astral 2 - Ham-Sah (short)",
-      "duration": 530.152
+      "duration": 530.152,
+      "group": "guide"
     },
     {
-      "name": "Astral 3 - Deepening.mp3",
+      "name": "guide/Astral 3 - Deepening.mp3",
       "title": "Astral 3 - Deepening",
-      "duration": 176.507
+      "duration": 176.506,
+      "group": "guide"
     },
     {
-      "name": "Astral 4 - Exit 1 (rise, pull finger).mp3",
+      "name": "guide/Astral 4 - Exit 1 (rise, pull finger).mp3",
       "title": "Astral 4 - Exit 1 (rise, pull finger)",
-      "duration": 358.137
+      "duration": 358.138,
+      "group": "guide"
     },
     {
-      "name": "Astral 5 - Exit 2.mp3",
+      "name": "guide/Astral 5 - Exit 2.mp3",
       "title": "Astral 5 - Exit 2",
-      "duration": 375.859
+      "duration": 375.859,
+      "group": "guide"
     },
     {
-      "name": "Astral 6 - Exit 3.mp3",
+      "name": "guide/Astral 6 - Exit 3.mp3",
       "title": "Astral 6 - Exit 3",
-      "duration": 243.542
+      "duration": 243.542,
+      "group": "guide"
     },
     {
-      "name": "Before Sleep.mp3",
+      "name": "guide/Before Sleep.mp3",
       "title": "Before Sleep",
-      "duration": 282.296
+      "duration": 282.296,
+      "group": "guide"
     },
     {
-      "name": "Crickets.mp3",
-      "title": "Crickets",
-      "duration": 1231.427
+      "name": "guide/Sleep 1 - Relaxation and Supplication.mp3",
+      "title": "Sleep 1 - Relaxation and Supplication",
+      "duration": 365.295,
+      "group": "guide"
     },
     {
-      "name": "FA RA ON (2).mp3",
-      "title": "FA RA ON (2)",
-      "duration": 393.156
+      "name": "guide/Sleep 2 - Ham-Sah.mp3",
+      "title": "Sleep 2 - Ham-Sah",
+      "duration": 723.606,
+      "group": "guide"
     },
     {
-      "name": "FA RA ON (subtle).mp3",
-      "title": "FA RA ON (subtle)",
-      "duration": 600.0
-    },
-    {
-      "name": "Imagination - Calm Sea.mp3",
+      "name": "Imagination/Imagination - Calm Sea.mp3",
       "title": "Imagination - Calm Sea",
-      "duration": 292.677
+      "duration": 292.677,
+      "group": "Imagination"
     },
     {
-      "name": "Imagination - Jungle.mp3",
+      "name": "Imagination/Imagination - Jungle.mp3",
       "title": "Imagination - Jungle",
-      "duration": 270.894
+      "duration": 270.894,
+      "group": "Imagination"
     },
     {
-      "name": "Imagination - Spiritual Temple.mp3",
+      "name": "Imagination/Imagination - Spiritual Temple.mp3",
       "title": "Imagination - Spiritual Temple",
-      "duration": 315.66
-    },
-    {
-      "name": "Klim Krishnaya (1).mp3",
-      "title": "Klim Krishnaya (1)",
-      "duration": 197.568
-    },
-    {
-      "name": "Mantra FA RA ON (5 min).mp3",
-      "title": "Mantra FA RA ON (5 min)",
-      "duration": 300.0
-    },
-    {
-      "name": "Mantra LA RA (5 min).mp3",
-      "title": "Mantra LA RA (5 min)",
-      "duration": 300.0
-    },
-    {
-      "name": "Mantra RUSTI (5 min).mp3",
-      "title": "Mantra RUSTI (5 min)",
-      "duration": 300.0
-    },
-    {
-      "name": "Mantra TAI RE RE RE (5 min).mp3",
-      "title": "Mantra TAI RE RE RE (5 min)",
-      "duration": 300.0
-    },
-    {
-      "name": "MANTRAMS_PARA_SALIDAS_AL_ASTRAL (edited).mp3",
-      "title": "MANTRAMS PARA SALIDAS AL ASTRAL",
-      "duration": 153.783
+      "duration": 315.66,
+      "group": "Imagination"
     },
     {
       "name": "Prayers/asma ol hosna.mp3",
-      "title": "Prayer - asma ol hosna",
-      "duration": 204.385
+      "title": "asma ol hosna",
+      "duration": 204.385,
+      "group": "Prayers"
     },
     {
       "name": "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3",
-      "title": "Prayer - Lord's Prayer (Abwoon D'bashmaya)",
-      "duration": 282.719
+      "title": "Lord's Prayer (Abwoon D'bashmaya)",
+      "duration": 282.719,
+      "group": "Prayers"
     },
     {
       "name": "Prayers/دعای نور-ابوذر الحلواجی.mp3",
-      "title": "Prayer - دعای نور-ابوذر الحلواجی",
-      "duration": 106.02
+      "title": "دعای نور-ابوذر الحلواجی",
+      "duration": 106.02,
+      "group": "Prayers"
     },
     {
-      "name": "Sleep 1 - Relaxation and Supplication.mp3",
-      "title": "Sleep 1 - Relaxation and Supplication",
-      "duration": 365.295
+      "name": "Quran/najm.mp3",
+      "title": "najm",
+      "duration": 485.333,
+      "group": "Quran"
     },
     {
-      "name": "Sleep 2 - Ham-Sah.mp3",
-      "title": "Sleep 2 - Ham-Sah",
-      "duration": 723.606
+      "name": "Mantras/FA RA ON (2).mp3",
+      "title": "FA RA ON (2)",
+      "duration": 393.156,
+      "group": "Mantras"
     },
     {
-      "name": "soothe_a_crying_baby_Surah_An_Najm_تهدئة_طفل_يبكي_مع_سورة_النجم.mp3",
-      "title": "Soothe a crying baby",
-      "duration": 485.333
+      "name": "Mantras/FA RA ON (subtle).mp3",
+      "title": "FA RA ON (subtle)",
+      "duration": 600.0,
+      "group": "Mantras"
     },
     {
-      "name": "Water and Nature.mp3",
+      "name": "Mantras/Klim Krishnaya (1).mp3",
+      "title": "Klim Krishnaya (1)",
+      "duration": 197.568,
+      "group": "Mantras"
+    },
+    {
+      "name": "Mantras/Mantra FA RA ON (5 min).mp3",
+      "title": "Mantra FA RA ON (5 min)",
+      "duration": 300.0,
+      "group": "Mantras"
+    },
+    {
+      "name": "Mantras/Mantra LA RA (5 min).mp3",
+      "title": "Mantra LA RA (5 min)",
+      "duration": 300.0,
+      "group": "Mantras"
+    },
+    {
+      "name": "Mantras/Mantra RUSTI (5 min).mp3",
+      "title": "Mantra RUSTI (5 min)",
+      "duration": 300.0,
+      "group": "Mantras"
+    },
+    {
+      "name": "Mantras/Mantra TAI RE RE RE (5 min).mp3",
+      "title": "Mantra TAI RE RE RE (5 min)",
+      "duration": 300.0,
+      "group": "Mantras"
+    },
+    {
+      "name": "Mantras/MANTRAMS_PARA_SALIDAS_AL_ASTRAL (edited).mp3",
+      "title": "MANTRAMS_PARA_SALIDAS_AL_ASTRAL (edited)",
+      "duration": 153.783,
+      "group": "Mantras"
+    },
+    {
+      "name": "Background/Crickets.mp3",
+      "title": "Crickets",
+      "duration": 1231.427,
+      "group": "Background"
+    },
+    {
+      "name": "Background/Water and Nature.mp3",
       "title": "Water and Nature",
-      "duration": 600
+      "duration": 599.524,
+      "group": "Background"
     }
   ],
   "maxTracks": 8

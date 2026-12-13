@@ -149,20 +149,19 @@ FA_TITLES = {
     "Imagination - Jungle.mp3": "تصویرسازی: جنگل",
     "Imagination - Calm Sea.mp3": "تصویرسازی: دریای آرام",
     "Before Sleep.mp3": "پیش از خواب",
-    "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3": "دعا: ای پدر ما (آبوون)",
-    "Prayers/asma ol hosna.mp3": "دعا: اسماء الحسنی",
-    "Prayers/دعای نور-ابوذر الحلواجی.mp3": "دعای نور (ابوذر الحلواجی)",
+    "Lord's Prayer (Abwoon D'bashmaya).mp3": "دعا: ای پدر ما (آبوون)",
+    "asma ol hosna.mp3": "دعا: اسماء الحسنی",
+    "دعای نور-ابوذر الحلواجی.mp3": "دعای نور (ابوذر الحلواجی)",
     "Crickets.mp3": "جیرجیرک‌ها",
     "FA RA ON (2).mp3": "مانترای فا را اون",
     "FA RA ON (subtle).mp3": "فا را اون (آرام)",
     "Klim Krishnaya (1).mp3": "مانترای کلیم کریشنایا",
-    "MANTRAMS_PARA_SALIDAS_AL_ASTRAL.mp3": "مانتراهای خروج به آسترال",
     "MANTRAMS_PARA_SALIDAS_AL_ASTRAL (edited).mp3": "مانتراهای خروج به آسترال",
     "Mantra RUSTI (5 min).mp3": "مانترای روستی (۵ دقیقه)",
     "Mantra TAI RE RE RE (5 min).mp3": "مانترای تای ر ر ر (۵ دقیقه)",
     "Mantra FA RA ON (5 min).mp3": "مانترای فا را اون (۵ دقیقه)",
     "Mantra LA RA (5 min).mp3": "مانترای لا را (۵ دقیقه)",
-    "soothe_a_crying_baby_Surah_An_Najm_تهدئة_طفل_يبكي_مع_سورة_النجم.mp3": "آرامش کودک (سورهٔ نجم)",
+    "najm.mp3": "سورهٔ نجم",
     "Water and Nature.mp3": "آب و طبیعت",
 }
 
@@ -188,10 +187,12 @@ def digits(value, lang: str) -> str:
 
 
 def track_title(name: str, lang: str) -> str:
+    """Farsi titles are matched by file name, so moving a file between folders keeps it."""
     import os
-    if lang == "fa" and name in FA_TITLES:
-        return FA_TITLES[name]
-    return os.path.splitext(os.path.basename(str(name)))[0]
+    filename = os.path.basename(str(name))
+    if lang == "fa" and filename in FA_TITLES:
+        return FA_TITLES[filename]
+    return os.path.splitext(filename)[0]
 
 
 def gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:

@@ -43,7 +43,6 @@ const UI = {
     addOne: "Add at least one portion.",
     returning: "Returning to Telegram…",
     openInTelegram: "Open this page inside Telegram to return your selections.",
-    groups: ["Meditation portions", "Imagination", "Prayers", "Mantras and sounds"],
     langButton: "فارسی",
     min: "min",
     portions: "portions",
@@ -83,7 +82,6 @@ const UI = {
     addOne: "دست‌کم یک بخش اضافه کنید.",
     returning: "در حال بازگشت به تلگرام…",
     openInTelegram: "این صفحه را داخل تلگرام باز کنید تا انتخاب‌ها برگردد.",
-    groups: ["بخش‌های مدیتیشن", "تصویرسازی", "دعاها", "مانتراها و صداها"],
     langButton: "English",
     min: "دقیقه",
     portions: "بخش",
@@ -103,33 +101,45 @@ const FA_TITLES = {
   "Imagination - Jungle.mp3": "تصویرسازی: جنگل",
   "Imagination - Calm Sea.mp3": "تصویرسازی: دریای آرام",
   "Before Sleep.mp3": "پیش از خواب",
-  "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3": "دعا: ای پدر ما (آبوون)",
-  "Prayers/asma ol hosna.mp3": "دعا: اسماء الحسنی",
-  "Prayers/دعای نور-ابوذر الحلواجی.mp3": "دعای نور (ابوذر الحلواجی)",
+  "Lord's Prayer (Abwoon D'bashmaya).mp3": "دعا: ای پدر ما (آبوون)",
+  "asma ol hosna.mp3": "دعا: اسماء الحسنی",
+  "دعای نور-ابوذر الحلواجی.mp3": "دعای نور (ابوذر الحلواجی)",
   "Crickets.mp3": "جیرجیرک‌ها",
   "FA RA ON (2).mp3": "مانترای فا را اون",
   "FA RA ON (subtle).mp3": "فا را اون (آرام)",
   "Klim Krishnaya (1).mp3": "مانترای کلیم کریشنایا",
-  "MANTRAMS_PARA_SALIDAS_AL_ASTRAL.mp3": "مانتراهای خروج به آسترال",
   "MANTRAMS_PARA_SALIDAS_AL_ASTRAL (edited).mp3": "مانتراهای خروج به آسترال",
   "Mantra RUSTI (5 min).mp3": "مانترای روستی (۵ دقیقه)",
   "Mantra TAI RE RE RE (5 min).mp3": "مانترای تای ر ر ر (۵ دقیقه)",
   "Mantra FA RA ON (5 min).mp3": "مانترای فا را اون (۵ دقیقه)",
   "Mantra LA RA (5 min).mp3": "مانترای لا را (۵ دقیقه)",
-  "soothe_a_crying_baby_Surah_An_Najm_تهدئة_طفل_يبكي_مع_سورة_النجم.mp3": "آرامش کودک (سورهٔ نجم)",
+  "najm.mp3": "سورهٔ نجم",
   "Water and Nature.mp3": "آب و طبیعت",
 };
+// Group names for the folders in audio/; a new folder shows its own name.
+const GROUP_LABELS = {
+  guide: { en: "Meditation guide", fa: "راهنمای مدیتیشن" },
+  Imagination: { en: "Imagination", fa: "تصویرسازی" },
+  Prayers: { en: "Prayers", fa: "دعاها" },
+  Quran: { en: "Quran", fa: "قرآن" },
+  Mantras: { en: "Mantras", fa: "مانتراها" },
+  Background: { en: "Background sounds", fa: "صداهای پس‌زمینه" },
+  Other: { en: "Other", fa: "سایر" },
+};
+const groupLabel = (group) => GROUP_LABELS[group]?.[lang] || group;
+// Farsi titles are matched by file name, so moving a file between folders keeps it.
+const fileName = (name) => name.split("/").pop();
 const titleOf = (name) => {
   const track = tracks.find((x) => x.name === name);
-  return (lang === "fa" && FA_TITLES[name]) || track?.title || name;
+  return (lang === "fa" && FA_TITLES[fileName(name)]) || track?.title || fileName(name);
 };
 
 // ---------------------------------------------------------------- presets
 
 // Ready-made practices. Backgrounds and volumes match the finished files.
 // Background volume: 100% = loudness-matched, clearly under the voice, for any file.
-const CRICKETS = { name: "Crickets.mp3", volume: 60, loop: true };
-const WATER = { name: "Water and Nature.mp3", volume: 70, loop: true };
+const CRICKETS = { name: "Background/Crickets.mp3", volume: 60, loop: true };
+const WATER = { name: "Background/Water and Nature.mp3", volume: 70, loop: true };
 const LORDS_PRAYER = { name: "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3", volume: 120, loop: false };
 const PRESETS = [
   {
@@ -137,12 +147,12 @@ const PRESETS = [
     title: { en: "Full Astral Meditation", fa: "مدیتیشن کامل آسترال" },
     desc: { en: "Relaxation, Ham-Sah with a prayer, three exits", fa: "آرام‌سازی، هام‌ساه با دعا، سه بار خروج" },
     portions: [
-      { name: "Sleep 1 - Relaxation and Supplication.mp3" },
-      { name: "Astral 2 - Ham-Sah (short).mp3", bg: LORDS_PRAYER },
-      { name: "Astral 3 - Deepening.mp3", bg: CRICKETS },
-      { name: "Astral 4 - Exit 1 (rise, pull finger).mp3", bg: CRICKETS },
-      { name: "Astral 5 - Exit 2.mp3", bg: CRICKETS },
-      { name: "Astral 6 - Exit 3.mp3", bg: CRICKETS },
+      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
+      { name: "guide/Astral 2 - Ham-Sah (short).mp3", bg: LORDS_PRAYER },
+      { name: "guide/Astral 3 - Deepening.mp3", bg: CRICKETS },
+      { name: "guide/Astral 4 - Exit 1 (rise, pull finger).mp3", bg: CRICKETS },
+      { name: "guide/Astral 5 - Exit 2.mp3", bg: CRICKETS },
+      { name: "guide/Astral 6 - Exit 3.mp3", bg: CRICKETS },
     ],
   },
   {
@@ -150,8 +160,8 @@ const PRESETS = [
     title: { en: "Quick Ham-Sah", fa: "هام‌ساه سریع" },
     desc: { en: "Relaxation, then Ham-Sah over a prayer", fa: "آرام‌سازی، سپس هام‌ساه همراه دعا" },
     portions: [
-      { name: "Sleep 1 - Relaxation and Supplication.mp3" },
-      { name: "Astral 2 - Ham-Sah (short).mp3", bg: LORDS_PRAYER },
+      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
+      { name: "guide/Astral 2 - Ham-Sah (short).mp3", bg: LORDS_PRAYER },
     ],
   },
   {
@@ -159,10 +169,10 @@ const PRESETS = [
     title: { en: "Sea & Sleep", fa: "دریا و خواب" },
     desc: { en: "Floating on a calm sea, then the first exit", fa: "شناور روی دریای آرام، سپس خروج اول" },
     portions: [
-      { name: "Sleep 1 - Relaxation and Supplication.mp3" },
-      { name: "Imagination - Calm Sea.mp3" },
-      { name: "Astral 3 - Deepening.mp3", bg: WATER },
-      { name: "Astral 4 - Exit 1 (rise, pull finger).mp3", bg: WATER },
+      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
+      { name: "Imagination/Imagination - Calm Sea.mp3" },
+      { name: "guide/Astral 3 - Deepening.mp3", bg: WATER },
+      { name: "guide/Astral 4 - Exit 1 (rise, pull finger).mp3", bg: WATER },
     ],
   },
   {
@@ -170,9 +180,9 @@ const PRESETS = [
     title: { en: "Forest Ham-Sah", fa: "هام‌ساه در جنگل" },
     desc: { en: "A walk in the forest, then Ham-Sah by the stream", fa: "قدم در جنگل، سپس هام‌ساه کنار جویبار" },
     portions: [
-      { name: "Sleep 1 - Relaxation and Supplication.mp3" },
-      { name: "Imagination - Jungle.mp3" },
-      { name: "Astral 2 - Ham-Sah (short).mp3", bg: WATER },
+      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
+      { name: "Imagination/Imagination - Jungle.mp3" },
+      { name: "guide/Astral 2 - Ham-Sah (short).mp3", bg: WATER },
     ],
   },
   {
@@ -180,9 +190,9 @@ const PRESETS = [
     title: { en: "Prayer & Relaxation", fa: "دعا و آرامش" },
     desc: { en: "Relaxation, a prayer by the water, the temple", fa: "آرام‌سازی، دعا کنار آب، معبد" },
     portions: [
-      { name: "Sleep 1 - Relaxation and Supplication.mp3" },
+      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
       { name: "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3", volume: 35, bg: WATER },
-      { name: "Imagination - Spiritual Temple.mp3" },
+      { name: "Imagination/Imagination - Spiritual Temple.mp3" },
     ],
   },
 ];
@@ -208,24 +218,18 @@ const status = (text) => {
   if (text) statusTimer = setTimeout(() => ($("#status").textContent = ""), 4000);
 };
 
-// Tracks grouped for the combo boxes.
-const GROUP_TESTS = [
-  (x) => /^(Sleep|Astral|Before Sleep)\b/.test(x.name),
-  (x) => x.name.startsWith("Imagination"),
-  (x) => x.name.startsWith("Prayers/"),
-  () => true,
-];
-const groupOf = (name) => GROUP_TESTS.findIndex((test) => test({ name }));
+// Tracks grouped for the combo boxes: one group per folder in audio/.
+let groups = [];
+// Colour index (g0-g5 in app.css); folders beyond six reuse the colours.
+const groupOf = (name) => Math.max(0, groups.indexOf(tracks.find((x) => x.name === name)?.group)) % 6;
 
 function trackOptions(selected = "", noneLabel = null) {
-  const left = [...tracks];
   let html = noneLabel === null ? "" : `<option value="">${esc(noneLabel)}</option>`;
-  GROUP_TESTS.forEach((test, index) => {
-    const group = left.filter(test);
-    group.forEach((x) => left.splice(left.indexOf(x), 1));
+  groups.forEach((name) => {
+    const group = tracks.filter((x) => x.group === name);
     if (!group.length) return;
     html +=
-      `<optgroup label="${esc(t("groups")[index])}">` +
+      `<optgroup label="${esc(groupLabel(name))}">` +
       group
         .map(
           (x) =>
@@ -508,7 +512,9 @@ tg?.MainButton?.hide();
 
 async function loadTracks() {
   const response = await fetch("./audio-manifest.json");
-  tracks = (await response.json()).tracks;
+  const manifest = await response.json();
+  tracks = manifest.tracks;
+  groups = manifest.groups || [...new Set(tracks.map((x) => x.group))];
   renderAll();
 }
 applyLanguage();

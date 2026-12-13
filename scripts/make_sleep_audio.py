@@ -1,11 +1,11 @@
 """Generate the Farsi sleep-practice recordings with ElevenLabs.
 
-Builds three files in audio/ from the script in scripts/sleep-practice-script.md:
-  Sleep 1 - Relaxation and Supplication.mp3
-  Sleep 2 - Ham-Sah.mp3
-  Morning Retrospection.mp3
-  output/Full Astral Meditation.mp3 (relaxation, Ham-Sah over a prayer, deepening, exits)
-  Imagination - Spiritual Temple / Jungle / Calm Sea.mp3, Water and Nature.mp3
+Builds these files from the script in scripts/sleep-practice-script.md:
+  audio/guide/: Sleep 1, Sleep 2, Astral 2-6 (cut from the full meditation), Before Sleep
+  audio/Imagination/: Spiritual Temple, Jungle, Calm Sea
+  audio/Background/: Water and Nature
+  output/: Full Astral Meditation, Morning Retrospection (not offered for mixing)
+Then refreshes the Mini App's track list and previews (scripts/sync_audio.py).
 
 Needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in .env.
 
@@ -36,7 +36,6 @@ AUDIO_DIR = os.path.join(BASE_DIR, "audio")
 CACHE_DIR = os.path.join(AUDIO_DIR, ".tts-cache")
 # Finished, stand-alone versions (not offered for mixing) go here.
 OUTPUT_DIR = os.path.join(BASE_DIR, "output")
-MANIFEST = os.path.join(BASE_DIR, "docs", "audio-manifest.json")
 RATE = 44100
 API = "https://api.elevenlabs.io/v1"
 
@@ -187,11 +186,11 @@ def full_meditation():
 # offered for mixing in the Mini App. Part 1 is the same as Sleep 1.
 # (start mark, end mark or None for the end, filename, title)
 FULL_SECTIONS = [
-    ("relaxed", "after_ham_sah", "Astral 2 - Ham-Sah (short).mp3", "Astral 2 - Ham-Sah (short)"),
-    ("after_ham_sah", "exit_1", "Astral 3 - Deepening.mp3", "Astral 3 - Deepening"),
-    ("exit_1", "exit_2", "Astral 4 - Exit 1 (rise, pull finger).mp3", "Astral 4 - Exit 1 (rise, pull finger)"),
-    ("exit_2", "exit_3", "Astral 5 - Exit 2.mp3", "Astral 5 - Exit 2"),
-    ("exit_3", None, "Astral 6 - Exit 3.mp3", "Astral 6 - Exit 3"),
+    ("relaxed", "after_ham_sah", "guide/Astral 2 - Ham-Sah (short).mp3", "Astral 2 - Ham-Sah (short)"),
+    ("after_ham_sah", "exit_1", "guide/Astral 3 - Deepening.mp3", "Astral 3 - Deepening"),
+    ("exit_1", "exit_2", "guide/Astral 4 - Exit 1 (rise, pull finger).mp3", "Astral 4 - Exit 1 (rise, pull finger)"),
+    ("exit_2", "exit_3", "guide/Astral 5 - Exit 2.mp3", "Astral 5 - Exit 2"),
+    ("exit_3", None, "guide/Astral 6 - Exit 3.mp3", "Astral 6 - Exit 3"),
 ]
 
 
@@ -291,10 +290,10 @@ def ambience(sfx: str, lufs: float = -36) -> dict:
 # start: 0 or the name of a mark(); length: seconds, or None to run to the end.
 # loop: repeat the file to fill the length (otherwise it plays once).
 # gain_db: a fixed gain; lufs: instead, level the file to this loudness.
-CRICKETS = {"path": os.path.join(AUDIO_DIR, "Crickets.mp3"), "start": "after_ham_sah", "length": None,
+CRICKETS = {"path": os.path.join(AUDIO_DIR, "Background", "Crickets.mp3"), "start": "after_ham_sah", "length": None,
             "loop": True, "gain_db": -16, "fade_in": 30, "fade_out": 180}
 # FA RA ON is much louder than the crickets (-12 vs -24 LUFS), hence the lower gain.
-FA_RA_ON = {"path": os.path.join(AUDIO_DIR, "FA RA ON (2).mp3"), "start": "after_ham_sah", "length": 600,
+FA_RA_ON = {"path": os.path.join(AUDIO_DIR, "Mantras", "FA RA ON (2).mp3"), "start": "after_ham_sah", "length": 600,
             "loop": True, "gain_db": -30, "fade_in": 30, "fade_out": 60}
 
 # A prayer from audio/Prayers plays under the Ham-Sah breathing, once,
@@ -345,15 +344,15 @@ def before_sleep(rounds: int = 7):
 
 
 PARTS = {
-    "1": ("Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: PART_1, True, []),
-    "2": ("Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
+    "1": ("guide/Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: PART_1, True, []),
+    "2": ("guide/Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
     "morning": ("Morning Retrospection.mp3", "Morning Retrospection", lambda: MORNING, False, []),
     "full": ("Full Astral Meditation.mp3", "Full Astral Meditation", full_meditation, False, [CRICKETS, FA_RA_ON]),
-    "temple": ("Imagination - Spiritual Temple.mp3", "Imagination - Spiritual Temple", lambda: TEMPLE, True,
+    "temple": ("Imagination/Imagination - Spiritual Temple.mp3", "Imagination - Spiritual Temple", lambda: TEMPLE, True,
                [ambience(TEMPLE_SFX)]),
-    "jungle": ("Imagination - Jungle.mp3", "Imagination - Jungle", lambda: JUNGLE, True, [ambience(JUNGLE_SFX)]),
-    "sea": ("Imagination - Calm Sea.mp3", "Imagination - Calm Sea", lambda: SEA, True, [ambience(SEA_SFX)]),
-    "before": ("Before Sleep.mp3", "Before Sleep", before_sleep, True, [ambience(WATER_SFX, lufs=-38)]),
+    "jungle": ("Imagination/Imagination - Jungle.mp3", "Imagination - Jungle", lambda: JUNGLE, True, [ambience(JUNGLE_SFX)]),
+    "sea": ("Imagination/Imagination - Calm Sea.mp3", "Imagination - Calm Sea", lambda: SEA, True, [ambience(SEA_SFX)]),
+    "before": ("guide/Before Sleep.mp3", "Before Sleep", before_sleep, True, [ambience(WATER_SFX, lufs=-38)]),
     # The prayer and water beds are added in main() from --prayer.
 }
 
@@ -501,7 +500,6 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
                  "-af", f"atrim={start:.3f}:{end:.3f},asetpts=PTS-STARTPTS", *mp3, path],
                 check=True,
             )
-            update_manifest(filename, title, end - start)
             print(f"  section {filename} ({(end - start) / 60:.1f} min)")
         encode = [*mp3, output_path]
         if beds:
@@ -547,26 +545,9 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
     return duration
 
 
-# Finished versions that are no longer offered for mixing.
-REMOVED_FROM_MANIFEST = ("Full Astral Meditation.mp3", "Morning Retrospection.mp3")
-
-
-def add_prayers_to_manifest() -> None:
-    """Offer every prayer in audio/Prayers for mixing (named relative to audio/)."""
-    for filename in list_prayers():
-        title = "Prayer - " + os.path.splitext(filename)[0]
-        update_manifest(f"Prayers/{filename}", title, file_duration(os.path.join(PRAYERS_DIR, filename)))
-
-
-def update_manifest(name: str, title: str, duration: float) -> None:
-    with open(MANIFEST, encoding="utf-8") as file:
-        manifest = json.load(file)
-    tracks = [t for t in manifest["tracks"] if t["name"] not in (name, *REMOVED_FROM_MANIFEST)]
-    tracks.append({"name": name, "title": title, "duration": round(duration, 3)})
-    manifest["tracks"] = sorted(tracks, key=lambda t: t["name"].lower())
-    with open(MANIFEST, "w", encoding="utf-8") as file:
-        json.dump(manifest, file, ensure_ascii=False, indent=2)
-        file.write("\n")
+def sync_mini_app() -> None:
+    """Refresh the Mini App's track list and previews from the folders in audio/."""
+    subprocess.run([sys.executable, os.path.join(BASE_DIR, "scripts", "sync_audio.py")], check=True)
 
 
 def make_ambience_file(client: httpx.Client, sfx: str, filename: str, title: str,
@@ -582,7 +563,6 @@ def make_ambience_file(client: httpx.Client, sfx: str, filename: str, title: str
          "-ar", str(RATE), "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "128k", path],
         check=True,
     )
-    update_manifest(filename, title, seconds)
     print(f"Saved {path}")
 
 
@@ -621,24 +601,24 @@ def main() -> None:
 
     os.makedirs(CACHE_DIR, exist_ok=True)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    add_prayers_to_manifest()
     if not args.only or args.only == "water":
-        make_ambience_file(client, WATER_SFX, "Water and Nature.mp3", "Water and Nature")
+        make_ambience_file(client, WATER_SFX, "Background/Water and Nature.mp3", "Water and Nature")
         if args.only:
+            sync_mini_app()
             return
     for key, (filename, title, steps, in_manifest, beds) in PARTS.items():
         if args.only and args.only != key:
             continue
         print(f"Building {filename} ...")
         output_path = os.path.join(AUDIO_DIR if in_manifest else OUTPUT_DIR, filename)
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
         if key == "full":
             prayer_seconds = min(file_duration(os.path.join(PRAYERS_DIR, args.prayer)), PRAYER_MAX_SECONDS)
             beds = beds + [prayer_bed(args.prayer), water_bed(prayer_seconds)]
             print(f"  prayer: {args.prayer}")
         duration = build(client, steps(), output_path, beds, FULL_SECTIONS if key == "full" else None)
-        if in_manifest:
-            update_manifest(filename, title, duration)
         print(f"  saved {output_path} ({duration / 60:.1f} min)")
+    sync_mini_app()
 
 
 if __name__ == "__main__":
