@@ -62,43 +62,57 @@ def sah(volume=1.0): return ("sah", None, volume)
 
 PART_1 = [
     pause(2),
-    say("شب بخیر."), pause(3),
-    say("پیش از شروع، به پشت دراز بکشید. اگر می‌توانید، سرتان رو به شمال باشد."), pause(2),
-    say("دست‌ها و پاها را کمی باز کنید، مثل یک ستارهٔ پنج‌پر."), pause(2),
-    say("بگذارید تخت تمام وزن بدنتان را نگه دارد."), pause(3),
-    say("چشم‌ها را ببندید."), pause(5),
-    say("یک نفس آرام بکشید… و رهایش کنید."), pause(5),
-    say("امشب با خواب نمی‌جنگیم، و کورکورانه هم در آن فرو نمی‌رویم."), pause(1.5),
-    say("سوار بر خواب می‌شویم؛ درون بیدار، در حالی که بدن استراحت می‌کند."), pause(5),
+    say("شَب بِخِیر."), pause(3),
+    say("پیش اَز شُروع، بِه پُشت دِراز بِکِشید. اَگَر می‌تَوانید، سَرِتان رو بِه شُمال باشَد."), pause(2),
+    say("دَست‌ها و پاها را کَمی باز کُنید، مِثلِ یِک سِتارهٔ پَنج‌پَر."), pause(2),
+    say("بُگذارید تَخت، تَمامِ وَزنِ بَدَنِتان را نِگَه دارَد."), pause(3),
+    say("چَشم‌ها را بِبَندید."), pause(5),
+    say("یِک نَفَسِ آرام بِکِشید… و رَهایَش کُنید."), pause(5),
+    say("اِمشَب با خواب نِمی‌جَنگیم، و کورکورانه هَم دَر آن فُرو نِمی‌رَویم."), pause(1.5),
+    say("سَوار بَر خواب می‌شَویم؛ دَرون بیدار، دَر حالی کِه بَدَن اِستِراحَت می‌کُنَد."), pause(5),
     # Body scan: each part is its own phrase with time to rest on it.
-    say("حالا توجهتان را به پاهایتان ببرید."), pause(3),
-    say("انگشتان پا را حس کنید…"), pause(3), say("کف پاها…"), pause(3), say("پاشنه‌ها."), pause(3),
-    say("بگذارید سنگین شوند… نرم… کاملاً آرام."), pause(10),
-    say("مچ پاها…"), pause(3), say("ساق‌ها…"), pause(3), say("زانوها."), pause(3),
-    say("بگذارید همهٔ گرفتگی‌ها از آن‌ها بیرون برود."), pause(10),
-    say("ران‌ها…"), pause(3), say("لگن…"), pause(3), say("بگذارید در تخت فرو بروند."), pause(10),
-    say("شکم."), pause(2), say("بگذارید نرم باشد."), pause(1.5),
-    say("نفس…"), pause(0.5), say("خودش، آرام، آن را بالا و پایین می‌برد."), pause(8),
-    say("سینه…"), pause(3), say("پشت…"), pause(3), say("تک‌تک عضله‌های کنار ستون فقرات، رها."), pause(10),
-    say("دست‌ها…"), pause(3), say("انگشتان…"), pause(3), say("ساعدها…"), pause(3),
+    say("حالا تَوَجُّهِتان را بِه پاهایِتان بِبَرید."), pause(3),
+    say("اَنگُشتانِ پا را حِس کُنید…"), pause(3), say("کَفِ پاها…"), pause(3), say("پاشْنه‌ها."), pause(3),
+    say("بُگذارید سَنگین شَوَند… نَرم… کامِلاً آرام."), pause(10),
+    say("مُچِ پاها…"), pause(3), say("ساق‌ها…"), pause(3), say("زانوها."), pause(3),
+    say("بُگذارید هَمهٔ گِرِفتِگی‌ها اَز آن‌ها بیرون بِرَوَد."), pause(10),
+    say("ران‌ها…"), pause(3), say("لَگَن…"), pause(3), say("بُگذارید دَر تَخت فُرو بِرَوَند."), pause(10),
+    say("شِکَم."), pause(2), say("بُگذارید نَرم باشَد."), pause(1.5),
+    say("نَفَس…"), pause(0.5), say("خودَش، آرام، آن را بالا و پایین می‌بَرَد."), pause(8),
+    say("سینه…"), pause(3), say("پُشت…"), pause(3), say("تَک‌تَکِ عَضُله‌هایِ کِنارِ سُتونِ فِقَرات، رَها."), pause(10),
+    say("دَست‌ها…"), pause(3), say("اَنگُشتان…"), pause(3), say("ساعِدها…"), pause(3),
     say("بازوها…"), pause(3), say("شانه‌ها."), pause(3),
-    say("بگذارید شانه‌ها پایین بیفتند. سنگین… شل…"), pause(10),
-    say("گردن…"), pause(3), say("فک."), pause(2), say("فک را شل کنید، دندان‌ها کمی از هم فاصله بگیرند."), pause(6),
-    say("صورت…"), pause(3), say("گونه‌ها…"), pause(3), say("چشم‌ها، آسوده پشت پلک‌های بسته…"), pause(3),
-    say("پیشانی، صاف و گشاده."), pause(8),
-    say("حالا تمام بدنتان آرام است، از نوک پا تا بالای سر."), pause(2),
-    say("سنگین، گرم و ساکن."), pause(15),
-    say("حالا از ته دل، با عشق، همان‌طور که فرزند با مادرش حرف می‌زند،"), pause(1),
-    say("رو به مادرِ الهی‌مان می‌کنیم."), pause(2),
-    say("در دل، همراه من تکرار کنید."), pause(4),
-    say("مادرِ الهی…"), pause(4),
-    say("مادرم، با تمام وجودم از تو می‌خواهم…"), pause(5),
-    say("امشب مرا آگاهانه از بدنم بیرون ببر."), pause(5),
-    say("به من بیاموز، راهنمایی‌ام کن، آنچه را باید بدانم به من نشان بده."), pause(5),
-    say("و وقتی بیرون از بدنم هستم… بگذار بدانم که بیرونم."), pause(5),
-    say("بگذار وقتی برمی‌گردم، همه‌چیز را به یاد بیاورم."), pause(10),
-    say("حالا درخواست را رها کنید. به آن نچسبید. او شنیده است."), pause(15),
+    say("بُگذارید شانه‌ها پایین بیفتَند. سَنگین… شُل…"), pause(10),
+    say("گَردَن…"), pause(3), say("فَک."), pause(2), say("فَک را شُل کُنید، دَندان‌ها کَمی اَز هَم فاصِله بِگیرَند."), pause(6),
+    say("صورَت…"), pause(3), say("گونه‌ها…"), pause(3), say("چَشم‌ها، آسوده پُشتِ پِلک‌هایِ بَسته…"), pause(3),
+    say("پیشانی، صاف و گُشاده."), pause(8),
+    say("حالا تَمامِ بَدَنِتان آرام اَست، اَز نوکِ پا تا بالایِ سَر."), pause(2),
+    say("سَنگین، گَرم و ساکِن."), pause(15),
+    say("حالا اَز تَهِ دِل، با عِشق، هَمان‌طور کِه فَرزَند با مادَرَش حَرف می‌زَنَد،"), pause(1),
+    say("رو بِه مادَرِ اِلهی‌مان می‌کُنیم."), pause(2),
+    say("دَر دِل، هَمراهِ مَن تِکرار کُنید."), pause(4),
+    say("مادَرِ اِلهی…"), pause(4),
+    say("مادَرَم، با تَمامِ وُجودَم اَز تو می‌خواهَم…"), pause(5),
+    say("اِمشَب مَرا آگاهانه اَز بَدَنَم بیرون بِبَر."), pause(5),
+    say("بِه مَن بیاموز، راهْنَمایی‌اَم کُن، آنچه را بایَد بِدانَم بِه مَن نِشان بِدِه."), pause(5),
+    say("و وَقتی بیرون اَز بَدَنَم هَستَم… بُگذار بِدانَم کِه بیرونَم."), pause(5),
+    say("بُگذار وَقتی بَرمی‌گَردَم، هَمه‌چیز را بِه یاد بیاوَرَم."), pause(10),
+    say("حالا دَرخواست را رَها کُنید. بِه آن نَچَسبید. او شِنیده اَست."), pause(15),
 ]
+
+
+# Sleep 1 on its own is the same script, but all whispered, slower and with
+# longer silences, to bring on sleepiness. (The full meditation keeps PART_1.)
+def sleepy(steps, pause_scale: float = 1.4):
+    out = []
+    for kind, value, volume in steps:
+        if kind == "say":
+            out.append(whisper(value, volume))
+        elif kind == "pause":
+            out.append(pause(value * pause_scale))
+        else:
+            out.append((kind, value, volume))
+    return out
 
 
 def ham_sah_part(cycles: int = 60, closing: bool = True):
@@ -344,7 +358,7 @@ def before_sleep(rounds: int = 7):
 
 
 PARTS = {
-    "1": ("guide/Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: PART_1, True, []),
+    "1": ("guide/Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: sleepy(PART_1), True, []),
     "2": ("guide/Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
     "morning": ("Morning Retrospection.mp3", "Morning Retrospection", lambda: MORNING, False, []),
     "full": ("Full Astral Meditation.mp3", "Full Astral Meditation", full_meditation, False, [CRICKETS, FA_RA_ON]),
@@ -355,6 +369,10 @@ PARTS = {
     "before": ("guide/Before Sleep.mp3", "Before Sleep", before_sleep, True, [ambience(WATER_SFX, lufs=-38)]),
     # The prayer and water beds are added in main() from --prayer.
 }
+
+
+# Parts spoken slower than the voice's own pace (1.0 = unchanged).
+TEMPO = {"1": 0.9}
 
 
 # --- ElevenLabs ---------------------------------------------------------------
@@ -448,7 +466,7 @@ def file_loudness(path: str) -> float:
 
 
 def build(client: httpx.Client, steps: list, output_path: str, beds: list | None = None,
-          sections: list | None = None) -> float:
+          sections: list | None = None, tempo: float = 1.0) -> float:
     sah_clip = trim_silence(decode(synthesize(client, SAH_TEXT)))
     out = array.array("h")
     marks = {}
@@ -464,7 +482,10 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
             clip = trim_silence(decode(synthesize(client, tts_text(value, tag))))
             out.extend(clip if volume == 1.0 else scaled(clip, volume))
 
-    duration = len(out) / RATE
+    # Slower speech (atempo keeps the pitch); marks and duration stretch with it.
+    duration = len(out) / RATE / tempo
+    marks = {name: seconds / tempo for name, seconds in marks.items()}
+    slow = f"atempo={tempo}," if tempo != 1.0 else ""
     raw_path = output_path + ".raw"
     voice_path = output_path + ".voice.wav"
     with open(raw_path, "wb") as file:
@@ -476,7 +497,7 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
         target = "I=-24:TP=-3:LRA=20"
         measure = subprocess.run(
             ["ffmpeg", "-hide_banner", "-y", *raw_input,
-             "-af", f"lowpass=f=9000,loudnorm={target}:print_format=json", "-f", "null", "-"],
+             "-af", f"{slow}lowpass=f=9000,loudnorm={target}:print_format=json", "-f", "null", "-"],
             capture_output=True, text=True, check=True,
         ).stderr
         stats = json.loads(measure[measure.rindex("{"):measure.rindex("}") + 1])
@@ -485,7 +506,7 @@ def build(client: httpx.Client, steps: list, output_path: str, beds: list | None
             f":measured_LRA={stats['input_lra']}:measured_thresh={stats['input_thresh']}:offset={stats['target_offset']}"
         )
         subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", *raw_input, "-af", f"lowpass=f=9000,{loudnorm}",
+            ["ffmpeg", "-v", "error", "-y", *raw_input, "-af", f"{slow}lowpass=f=9000,{loudnorm}",
              "-ar", str(RATE), voice_path],
             check=True,
         )
@@ -616,7 +637,8 @@ def main() -> None:
             prayer_seconds = min(file_duration(os.path.join(PRAYERS_DIR, args.prayer)), PRAYER_MAX_SECONDS)
             beds = beds + [prayer_bed(args.prayer), water_bed(prayer_seconds)]
             print(f"  prayer: {args.prayer}")
-        duration = build(client, steps(), output_path, beds, FULL_SECTIONS if key == "full" else None)
+        duration = build(client, steps(), output_path, beds, FULL_SECTIONS if key == "full" else None,
+                         tempo=TEMPO.get(key, 1.0))
         print(f"  saved {output_path} ({duration / 60:.1f} min)")
     sync_mini_app()
 

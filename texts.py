@@ -149,6 +149,7 @@ FA_TITLES = {
     "Imagination - Jungle.mp3": "تصویرسازی: جنگل",
     "Imagination - Calm Sea.mp3": "تصویرسازی: دریای آرام",
     "Before Sleep.mp3": "پیش از خواب",
+    "guide_Ostad.mp3": "راهنمای استاد",
     "Lord's Prayer (Abwoon D'bashmaya).mp3": "دعا: ای پدر ما (آبوون)",
     "asma ol hosna.mp3": "دعا: اسماء الحسنی",
     "دعای نور-ابوذر الحلواجی.mp3": "دعای نور (ابوذر الحلواجی)",
