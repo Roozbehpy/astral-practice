@@ -90,17 +90,17 @@ const UI = {
 const t = (key) => UI[lang][key] ?? UI.en[key] ?? key;
 
 const FA_TITLES = {
-  "Sleep 1 - Relaxation and Supplication.mp3": "آرام‌سازی و درخواست",
-  "Sleep 2 - Ham-Sah.mp3": "هام‌ساه (کامل)",
-  "Astral 2 - Ham-Sah (short).mp3": "هام‌ساه (کوتاه)",
-  "Astral 3 - Deepening.mp3": "عمیق‌تر شدن خواب‌آلودگی",
+  "Relaxation and Supplication.mp3": "آرام‌سازی و درخواست",
+  "Ham-Sah(long).mp3": "هام‌ساه (کامل)",
+  "Ham-Sah (short).mp3": "هام‌ساه (کوتاه)",
+  "Deepening.mp3": "عمیق‌تر شدن خواب‌آلودگی",
   "Astral 4 - Exit 1 (rise, pull finger).mp3": "خروج ۱ (برخیز، انگشت را بکش)",
   "Astral 5 - Exit 2.mp3": "خروج ۲",
   "Astral 6 - Exit 3.mp3": "خروج ۳",
   "Imagination - Spiritual Temple.mp3": "تصویرسازی: معبد معنوی",
   "Imagination - Jungle.mp3": "تصویرسازی: جنگل",
   "Imagination - Calm Sea.mp3": "تصویرسازی: دریای آرام",
-  "Before Sleep.mp3": "پیش از خواب",
+  "reminding_before_sleep.mp3": "پیش از خواب",
   "guide_Ostad.mp3": "راهنمای استاد",
   "Lord's Prayer (Abwoon D'bashmaya).mp3": "دعا: ای پدر ما (آبوون)",
   "asma ol hosna.mp3": "دعا: اسماء الحسنی",
@@ -148,9 +148,9 @@ const PRESETS = [
     title: { en: "Full Astral Meditation", fa: "مدیتیشن کامل آسترال" },
     desc: { en: "Relaxation, Ham-Sah with a prayer, three exits", fa: "آرام‌سازی، هام‌ساه با دعا، سه بار خروج" },
     portions: [
-      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
-      { name: "guide/Astral 2 - Ham-Sah (short).mp3", bg: LORDS_PRAYER },
-      { name: "guide/Astral 3 - Deepening.mp3", bg: CRICKETS },
+      { name: "guide/Relaxation and Supplication.mp3" },
+      { name: "guide/Ham-Sah (short).mp3", bg: LORDS_PRAYER },
+      { name: "guide/Deepening.mp3", bg: CRICKETS },
       { name: "guide/Astral 4 - Exit 1 (rise, pull finger).mp3", bg: CRICKETS },
       { name: "guide/Astral 5 - Exit 2.mp3", bg: CRICKETS },
       { name: "guide/Astral 6 - Exit 3.mp3", bg: CRICKETS },
@@ -161,8 +161,8 @@ const PRESETS = [
     title: { en: "Quick Ham-Sah", fa: "هام‌ساه سریع" },
     desc: { en: "Relaxation, then Ham-Sah over a prayer", fa: "آرام‌سازی، سپس هام‌ساه همراه دعا" },
     portions: [
-      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
-      { name: "guide/Astral 2 - Ham-Sah (short).mp3", bg: LORDS_PRAYER },
+      { name: "guide/Relaxation and Supplication.mp3" },
+      { name: "guide/Ham-Sah (short).mp3", bg: LORDS_PRAYER },
     ],
   },
   {
@@ -170,9 +170,9 @@ const PRESETS = [
     title: { en: "Sea & Sleep", fa: "دریا و خواب" },
     desc: { en: "Floating on a calm sea, then the first exit", fa: "شناور روی دریای آرام، سپس خروج اول" },
     portions: [
-      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
+      { name: "guide/Relaxation and Supplication.mp3" },
       { name: "Imagination/Imagination - Calm Sea.mp3" },
-      { name: "guide/Astral 3 - Deepening.mp3", bg: WATER },
+      { name: "guide/Deepening.mp3", bg: WATER },
       { name: "guide/Astral 4 - Exit 1 (rise, pull finger).mp3", bg: WATER },
     ],
   },
@@ -181,9 +181,9 @@ const PRESETS = [
     title: { en: "Forest Ham-Sah", fa: "هام‌ساه در جنگل" },
     desc: { en: "A walk in the forest, then Ham-Sah by the stream", fa: "قدم در جنگل، سپس هام‌ساه کنار جویبار" },
     portions: [
-      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
+      { name: "guide/Relaxation and Supplication.mp3" },
       { name: "Imagination/Imagination - Jungle.mp3" },
-      { name: "guide/Astral 2 - Ham-Sah (short).mp3", bg: WATER },
+      { name: "guide/Ham-Sah (short).mp3", bg: WATER },
     ],
   },
   {
@@ -191,7 +191,7 @@ const PRESETS = [
     title: { en: "Prayer & Relaxation", fa: "دعا و آرامش" },
     desc: { en: "Relaxation, a prayer by the water, the temple", fa: "آرام‌سازی، دعا کنار آب، معبد" },
     portions: [
-      { name: "guide/Sleep 1 - Relaxation and Supplication.mp3" },
+      { name: "guide/Relaxation and Supplication.mp3" },
       { name: "Prayers/Lord's Prayer (Abwoon D'bashmaya).mp3", volume: 35, bg: WATER },
       { name: "Imagination/Imagination - Spiritual Temple.mp3" },
     ],

@@ -67,6 +67,16 @@ MAX_ESTIMATED_MINUTES = 90
 END_FADE_SECONDS = 180
 
 
+# Tracks renamed since practices were saved: old file name -> new file name.
+RENAMED = {
+    "Sleep 1 - Relaxation and Supplication.mp3": "Relaxation and Supplication.mp3",
+    "Sleep 2 - Ham-Sah.mp3": "Ham-Sah(long).mp3",
+    "Astral 2 - Ham-Sah (short).mp3": "Ham-Sah (short).mp3",
+    "Astral 3 - Deepening.mp3": "Deepening.mp3",
+    "Before Sleep.mp3": "reminding_before_sleep.mp3",
+}
+
+
 def audio_path(audio_dir: str, name: str) -> str:
     """Path of a track named relative to audio/ (e.g. "Prayers/x.mp3"); never outside it."""
     root = os.path.realpath(audio_dir)
@@ -77,6 +87,7 @@ def audio_path(audio_dir: str, name: str) -> str:
     if not os.path.isfile(path):
         # Moved to another folder (e.g. a practice saved before the move): find it by file name.
         filename = os.path.basename(path)
+        filename = RENAMED.get(filename, filename)
         for folder, dirs, files in os.walk(root):
             dirs[:] = [d for d in dirs if not d.startswith(".")]
             if filename in files:

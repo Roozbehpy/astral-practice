@@ -138,17 +138,17 @@ DREAM_KEYS = ["none", "fragments", "clear", "astral"]
 DREAM_EMOJI = {"none": "😶", "fragments": "🌫", "clear": "✨", "astral": "🚀"}
 
 FA_TITLES = {
-    "Sleep 1 - Relaxation and Supplication.mp3": "آرام‌سازی و درخواست",
-    "Sleep 2 - Ham-Sah.mp3": "هام‌ساه (کامل)",
-    "Astral 2 - Ham-Sah (short).mp3": "هام‌ساه (کوتاه)",
-    "Astral 3 - Deepening.mp3": "عمیق‌تر شدن خواب‌آلودگی",
+    "Relaxation and Supplication.mp3": "آرام‌سازی و درخواست",
+    "Ham-Sah(long).mp3": "هام‌ساه (کامل)",
+    "Ham-Sah (short).mp3": "هام‌ساه (کوتاه)",
+    "Deepening.mp3": "عمیق‌تر شدن خواب‌آلودگی",
     "Astral 4 - Exit 1 (rise, pull finger).mp3": "خروج ۱ (برخیز، انگشت را بکش)",
     "Astral 5 - Exit 2.mp3": "خروج ۲",
     "Astral 6 - Exit 3.mp3": "خروج ۳",
     "Imagination - Spiritual Temple.mp3": "تصویرسازی: معبد معنوی",
     "Imagination - Jungle.mp3": "تصویرسازی: جنگل",
     "Imagination - Calm Sea.mp3": "تصویرسازی: دریای آرام",
-    "Before Sleep.mp3": "پیش از خواب",
+    "reminding_before_sleep.mp3": "پیش از خواب",
     "guide_Ostad.mp3": "راهنمای استاد",
     "Lord's Prayer (Abwoon D'bashmaya).mp3": "دعا: ای پدر ما (آبوون)",
     "asma ol hosna.mp3": "دعا: اسماء الحسنی",

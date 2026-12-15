@@ -9,39 +9,27 @@
   ],
   "tracks": [
     {
-      "name": "guide/Astral 2 - Ham-Sah (short).mp3",
-      "title": "Astral 2 - Ham-Sah (short)",
-      "duration": 530.152,
-      "group": "guide"
-    },
-    {
-      "name": "guide/Astral 3 - Deepening.mp3",
-      "title": "Astral 3 - Deepening",
-      "duration": 176.506,
-      "group": "guide"
-    },
-    {
       "name": "guide/Astral 4 - Exit 1 (rise, pull finger).mp3",
       "title": "Astral 4 - Exit 1 (rise, pull finger)",
-      "duration": 358.138,
+      "duration": 358.137,
       "group": "guide"
     },
     {
       "name": "guide/Astral 5 - Exit 2.mp3",
       "title": "Astral 5 - Exit 2",
-      "duration": 375.859,
+      "duration": 375.86,
       "group": "guide"
     },
     {
       "name": "guide/Astral 6 - Exit 3.mp3",
       "title": "Astral 6 - Exit 3",
-      "duration": 243.542,
+      "duration": 243.541,
       "group": "guide"
     },
     {
-      "name": "guide/Before Sleep.mp3",
-      "title": "Before Sleep",
-      "duration": 282.296,
+      "name": "guide/Deepening.mp3",
+      "title": "Deepening",
+      "duration": 176.507,
       "group": "guide"
     },
     {
@@ -51,15 +39,27 @@
       "group": "guide"
     },
     {
-      "name": "guide/Sleep 1 - Relaxation and Supplication.mp3",
-      "title": "Sleep 1 - Relaxation and Supplication",
+      "name": "guide/Ham-Sah (short).mp3",
+      "title": "Ham-Sah (short)",
+      "duration": 530.152,
+      "group": "guide"
+    },
+    {
+      "name": "guide/Ham-Sah(long).mp3",
+      "title": "Ham-Sah(long)",
+      "duration": 723.606,
+      "group": "guide"
+    },
+    {
+      "name": "guide/Relaxation and Supplication.mp3",
+      "title": "Relaxation and Supplication",
       "duration": 521.621,
       "group": "guide"
     },
     {
-      "name": "guide/Sleep 2 - Ham-Sah.mp3",
-      "title": "Sleep 2 - Ham-Sah",
-      "duration": 723.606,
+      "name": "guide/reminding_before_sleep.mp3",
+      "title": "reminding_before_sleep",
+      "duration": 282.296,
       "group": "guide"
     },
     {

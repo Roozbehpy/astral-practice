@@ -1,7 +1,8 @@
 """Generate the Farsi sleep-practice recordings with ElevenLabs.
 
 Builds these files from the script in scripts/sleep-practice-script.md:
-  audio/guide/: Sleep 1, Sleep 2, Astral 2-6 (cut from the full meditation), Before Sleep
+  audio/guide/: Relaxation and Supplication, Ham-Sah(long), Ham-Sah (short), Deepening,
+  Astral 4-6 (cut from the full meditation), reminding_before_sleep
   audio/Imagination/: Spiritual Temple, Jungle, Calm Sea
   audio/Background/: Water and Nature
   output/: Full Astral Meditation, Morning Retrospection (not offered for mixing)
@@ -200,8 +201,8 @@ def full_meditation():
 # offered for mixing in the Mini App. Part 1 is the same as Sleep 1.
 # (start mark, end mark or None for the end, filename, title)
 FULL_SECTIONS = [
-    ("relaxed", "after_ham_sah", "guide/Astral 2 - Ham-Sah (short).mp3", "Astral 2 - Ham-Sah (short)"),
-    ("after_ham_sah", "exit_1", "guide/Astral 3 - Deepening.mp3", "Astral 3 - Deepening"),
+    ("relaxed", "after_ham_sah", "guide/Ham-Sah (short).mp3", "Astral 2 - Ham-Sah (short)"),
+    ("after_ham_sah", "exit_1", "guide/Deepening.mp3", "Astral 3 - Deepening"),
     ("exit_1", "exit_2", "guide/Astral 4 - Exit 1 (rise, pull finger).mp3", "Astral 4 - Exit 1 (rise, pull finger)"),
     ("exit_2", "exit_3", "guide/Astral 5 - Exit 2.mp3", "Astral 5 - Exit 2"),
     ("exit_3", None, "guide/Astral 6 - Exit 3.mp3", "Astral 6 - Exit 3"),
@@ -358,15 +359,15 @@ def before_sleep(rounds: int = 7):
 
 
 PARTS = {
-    "1": ("guide/Sleep 1 - Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: sleepy(PART_1), True, []),
-    "2": ("guide/Sleep 2 - Ham-Sah.mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
+    "1": ("guide/Relaxation and Supplication.mp3", "Sleep 1 - Relaxation and Supplication", lambda: sleepy(PART_1), True, []),
+    "2": ("guide/Ham-Sah(long).mp3", "Sleep 2 - Ham-Sah", ham_sah_part, True, []),
     "morning": ("Morning Retrospection.mp3", "Morning Retrospection", lambda: MORNING, False, []),
     "full": ("Full Astral Meditation.mp3", "Full Astral Meditation", full_meditation, False, [CRICKETS, FA_RA_ON]),
     "temple": ("Imagination/Imagination - Spiritual Temple.mp3", "Imagination - Spiritual Temple", lambda: TEMPLE, True,
                [ambience(TEMPLE_SFX)]),
     "jungle": ("Imagination/Imagination - Jungle.mp3", "Imagination - Jungle", lambda: JUNGLE, True, [ambience(JUNGLE_SFX)]),
     "sea": ("Imagination/Imagination - Calm Sea.mp3", "Imagination - Calm Sea", lambda: SEA, True, [ambience(SEA_SFX)]),
-    "before": ("guide/Before Sleep.mp3", "Before Sleep", before_sleep, True, [ambience(WATER_SFX, lufs=-38)]),
+    "before": ("guide/reminding_before_sleep.mp3", "Before Sleep", before_sleep, True, [ambience(WATER_SFX, lufs=-38)]),
     # The prayer and water beds are added in main() from --prayer.
 }
 
