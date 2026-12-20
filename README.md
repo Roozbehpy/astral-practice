@@ -15,6 +15,17 @@ Telegram bot for creating a custom astral practice.
    ./run.sh
    ```
 
+## Runs automatically on the Mac
+
+The launchd agent `~/Library/LaunchAgents/com.astralpractice.bot.plist` starts `bot.py` at login, restarts it
+if it stops, and keeps the Mac awake. Log: `logs/service.log`. After changing the code:
+
+```
+launchctl kickstart -k gui/$(id -u)/com.astralpractice.bot
+```
+
+Don't use `./run.sh` while the agent is loaded: two copies of the bot conflict in Telegram.
+
 ## Usage
 
 `/start` shows a button for every MP3 in `audio/`, followed by **Reset** and **Create**.
